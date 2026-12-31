@@ -91,6 +91,17 @@ class AuthenticatedRepositoryTests(unittest.TestCase):
         name = hashlib.sha256(f"{account}:{repository}".encode()).hexdigest()
         return self.root / "github-repositories" / name
 
+    def test_backlog_discovery_uses_only_authorized_fetched_revision(self):
+        (self.fixture / "backlog.json").write_text('[{"id":"T1","title":"Scoped","status":"open"}]')
+        self.git("-C", str(self.fixture), "add", "backlog.json")
+        self.git("-C", str(self.fixture), "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgSign=false", "commit", "-qm", "native tasks")
+        config = dict(CONFIG, work_feed={"enabled": True, "discover_tasks": True})
+        result = self.collect(config=config)
+        self.assertEqual(result["_backlog"][0][0][0], "T1")
+        self.auth.connected = False
+        self.assertNotIn("_backlog", self.collect(config=config))
+
     def test_credentials_only_reach_fetch_environment_and_never_persist(self):
         with patch.dict(os.environ, {"GH_TOKEN": "unrelated-gh-token", "GITHUB_TOKEN": "unrelated-token",
                                      "GIT_CONFIG_COUNT": "9", "GIT_CONFIG_VALUE_0": "unrelated-header"}):

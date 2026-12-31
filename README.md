@@ -4,6 +4,13 @@
 
 **A local-first Git dashboard for unfinished work across repositories, branches, worktrees, and stashes.** Bring current working-tree state together with selected commit history so you can see what needs attention and where to pick up next.
 
+The read-only **Work feed** joins local observations, GitHub branch/PR/Issue evidence,
+the local provenance journal and native tasks discovered in Git or mapped explicitly.
+Findings show
+their rule, timestamps, coverage and explicit LOC baseline. Repeated scans update
+reports without adding duplicate activity. See [Work feed and audit reporting](docs/WORK-FEED.md)
+for configuration, defaults, authority boundaries and unknown states.
+
 CommitandSee observes local checkouts read-only. It does not stage, commit, push, merge, reset, or delete work. It can also show published GitHub history for public repositories and, when configured, repositories you authorize through the GitHub App.
 
 ## Features
@@ -29,6 +36,14 @@ Check the [Releases page](https://github.com/TOTALLYMAJOR/CommitandSee/releases)
 
 The app starts with an empty list and does not search your computer automatically. The launcher prints the dashboard URL if a browser tab does not open. Closing the tab does not stop the app; press Ctrl+C in the console to stop it.
 
+To make the portable app available to devices on the same trusted private network, start it from PowerShell with:
+
+```powershell
+.\CommitandSee.exe --lan
+```
+
+The console prints one or more LAN URLs plus a fresh username and access key. Every request requires those credentials. If Windows Firewall asks, allow access only on **Private networks**. LAN mode uses unencrypted HTTP, so do not use it on public Wi-Fi or expose its port to the internet; use a VPN or an authenticated HTTPS reverse proxy for untrusted networks.
+
 ## Run from source
 
 Requirements: Python 3.11+ and Git 2.37+. The source app does not require Node.js or third-party Python packages.
@@ -40,6 +55,14 @@ python3 git_dashboard.py serve --repo /absolute/path/to/your/project
 ```
 
 Open `http://127.0.0.1:8765`. On Windows, `py -3` can be used instead of `python3`. The server binds to loopback by default.
+
+For authenticated access from other devices on the same trusted private network, add `--lan`. The console prints the private-network URL, username, and a new access key for that run:
+
+```bash
+python3 git_dashboard.py serve --lan --config /path/outside/your/checkouts/config.json
+```
+
+The default remains loopback-only. LAN mode does not provide HTTPS; never forward its port from your router or use it on an untrusted network.
 
 For saved repository additions/removals, launch with a configuration file:
 

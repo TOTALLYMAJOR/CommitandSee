@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import argparse
+import base64
 from contextlib import nullcontext
 import copy
 import hashlib
+import hmac
+import ipaddress
 import json
 import os
 import re
+import secrets
+import socket
+import sqlite3
 from pathlib import Path
 import sys
 import tempfile
@@ -20,12 +26,17 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost"})
+LAN_USERNAME = "commitandsee"
+
 from git_metrics import collect_repository, GitError, _Git, _git_capabilities, _worktree
 from public_repositories import public_url, public_metadata, collect_public
 from repository_registry import RepositoryRegistry, validate_state_destination
 from github_auth import API_ROOT, GitHubAuth, GitHubAuthError, _request_json, github_app_config
 from authenticated_repositories import collect_authenticated
 import local_insights
+import work_feed_sources
+from work_feed import audit_text
 
 ROOT = Path(__file__).resolve().parent
 DEFAULTS = {
@@ -130,6 +141,7 @@ def read_config(args):
         config["_base_repositories"] = copy.deepcopy(repos)
         config["_registry_overrides"] = RepositoryRegistry(source).read()
     config["github_app"] = github_app_config(raw.get("github_app"))
+    config["work_feed"] = work_feed_sources.options(raw.get("work_feed"), base)
     for arg, field in (("days", "days"), ("interval", "refresh_seconds"),
                        ("timezone", "timezone"), ("max_commits", "max_commits"),
                        ("stale_days", "stale_days")):
@@ -261,6 +273,7 @@ class DashboardCollector:
         self.public_cache_root = (Path(state_path).expanduser().resolve().parent if state_path else Path.home() / ".git-activity-dashboard") / "public-repositories"
         self.github_cache_root = self.public_cache_root.with_name("github-repositories")
         self.github_cache = {}
+        self.work_feed = work_feed_sources.WorkFeed(config, state_path, self.auth)
 
     def collect(self, *, live=False, on_progress=None):
         began = time.monotonic()
@@ -270,6 +283,7 @@ class DashboardCollector:
                   "collection_running": False, "source": "Local Git commands"}
         seen = {}
         # Public items added through the form must not wait behind a large local scan.
+        backlogs = {}
         for item in sorted(list(self.config["repositories"]), key=lambda r: not bool(r.get("url"))):
             if item.get("source_kind") == "github":
                 status = self.auth.status()
@@ -296,6 +310,8 @@ class DashboardCollector:
                                 self.github_cache[key] = (time.monotonic(), copy.deepcopy(repo))
                     except GitHubAuthError:
                         repo = github_unavailable(item, self.auth.status())
+                if "_backlog" in repo:
+                    backlogs[item["url"]] = repo.pop("_backlog")
                 repo.update(product=item["product"], products=[item["product"]], configured_paths=[item["path"]])
                 result["repositories"].append(repo)
                 if on_progress and on_progress(result):
@@ -316,6 +332,8 @@ class DashboardCollector:
                     self.public_cache[item["url"]] = (
                         time.monotonic(), copy.deepcopy(repo),
                         history_day(self.config["timezone"], repo.get("collected_at")))
+                if "_backlog" in repo:
+                    backlogs[item["url"]] = repo.pop("_backlog")
                 repo.update(product=item["product"], products=[item["product"]], configured_paths=[item["path"]])
                 result["repositories"].append(repo)
                 if on_progress and on_progress(result):
@@ -371,7 +389,12 @@ class DashboardCollector:
                     "warnings": [], "history": None, "worktrees": [], "branches": [], "remote_branches": [], "stashes": []})
             if on_progress and on_progress(result):
                 break
-        self.tracker.save()
+        protected = [Path(p).resolve() for repo in result["repositories"] if not repo.get("url")
+                     for p in [repo.get("path"), repo.get("common_dir"), *[w["path"] for w in repo.get("worktrees", [])]] if p]
+        if self.tracker.path and any(self.tracker.path.resolve().is_relative_to(p) for p in protected):
+            self.tracker.error = "Observation state must be outside monitored worktrees and Git directories"
+        else:
+            self.tracker.save()
         if self.tracker.error:
             result["errors"].append(self.tracker.error)
         zones = {r["history"].get("timezone", self.config["timezone"]) for r in result["repositories"] if r.get("history")}
@@ -381,6 +404,12 @@ class DashboardCollector:
         elif len(zones) > 1:
             result["timezone"] = "Mixed; see repository details"
         result["generated_at"] = utc_now()
+        try:
+            result["work_feed"] = self.work_feed.collect(result, backlogs)
+        except (OSError, ValueError, TypeError, sqlite3.Error) as exc:
+            result["work_feed"] = {"schema_version": 1, "status": "unknown", "findings": [],
+                                   "sources": [], "events": [], "loc": [],
+                                   "errors": ["Work feed unavailable: " + type(exc).__name__]}
         result["duration_seconds"] = round(time.monotonic() - began, 3)
         return result
 
@@ -482,6 +511,8 @@ class LiveState:
         snapshot["repositories"] = sanitized
         snapshot["github_generation"] = status.get("generation")
         snapshot["github_session_id"] = self.github_session_id
+        if snapshot.get("work_feed"):
+            snapshot["work_feed"] = work_feed_sources.sanitize(snapshot["work_feed"], {} if force_private_clear else status)
         return snapshot
 
     def _publish(self, data, revision, auth_status, *, force_private_clear=False):
@@ -489,6 +520,8 @@ class LiveState:
             if revision is not None and revision != self.registry_revision:
                 return
             snapshot = copy.deepcopy(data)
+            if "work_feed" not in snapshot and self.snapshot.get("work_feed"):
+                snapshot["work_feed"] = copy.deepcopy(self.snapshot["work_feed"])
             active = {item["path"] for item in self.collector.config["repositories"]}
             # A scan can finish after removal. Its captured rows must never
             # restore a source that is no longer configured.
@@ -544,9 +577,9 @@ class LiveState:
         return {**result, "github_session_id": self.github_session_id,
                 "github_generation": self.auth.generation if generation is None else generation}
 
-    def inspect_local_changes(self, body, *, inventory=False):
+    def inspect_local_changes(self, body, *, inventory=False, graph=False):
         """On-demand local evidence, never persisted in exported observations."""
-        required = {"repository"} if inventory else {"repository", "source", "target"}
+        required = {"repository"} if inventory or graph else {"repository", "source", "target"}
         if (not isinstance(body, dict) or set(body) != required
                 or any(not isinstance(value, str) or not value or len(value) > 4096
                        or "\0" in value for value in body.values())):
@@ -576,7 +609,9 @@ class LiveState:
                     return self.stop.is_set() or revision != self.registry_revision
 
             try:
-                if inventory:
+                if graph:
+                    result = local_insights.history_graph(repo["path"], repo["common_dir"], cancel_check=cancelled)
+                elif inventory:
                     result = local_insights.options(repo["path"], cancel_check=cancelled)
                 else:
                     result = local_insights.analyze(repo["path"], body["source"], body["target"],
@@ -1011,14 +1046,110 @@ class LiveState:
             self.wake.wait(self.collector.config["refresh_seconds"])
 
 
-def make_handler(state):
+RFC1918_NETWORKS = tuple(ipaddress.ip_network(cidr) for cidr in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"
+))
+
+
+def _is_rfc1918(address):
+    try:
+        parsed = ipaddress.ip_address(address)
+    except ValueError:
+        return False
+    return parsed.version == 4 and any(parsed in network for network in RFC1918_NETWORKS)
+
+
+def _private_ipv4_addresses():
+    """Return RFC 1918 addresses assigned to this machine."""
+    addresses = set()
+    for info in socket.getaddrinfo(socket.gethostname(), None, family=socket.AF_INET):
+        address = info[4][0]
+        if _is_rfc1918(address):
+            addresses.add(address)
+    return sorted(addresses, key=ipaddress.ip_address)
+
+
+def server_access(*, lan=False, access_key=None, addresses=None):
+    """Describe the bind address, permitted hosts, and optional LAN credential."""
+    if not lan:
+        return {
+            "bind_host": "127.0.0.1",
+            "allowed_hosts": LOOPBACK_HOSTS,
+            "access_key": None,
+            "lan_addresses": (),
+        }
+    lan_addresses = tuple(addresses if addresses is not None else _private_ipv4_addresses())
+    if not lan_addresses or any(not _is_rfc1918(address) for address in lan_addresses):
+        raise ValueError("No private IPv4 address is available for LAN mode.")
+    allowed_hosts = set(LOOPBACK_HOSTS)
+    allowed_hosts.update(lan_addresses)
+    return {
+        "bind_host": "0.0.0.0",
+        "allowed_hosts": frozenset(allowed_hosts),
+        "access_key": access_key or secrets.token_urlsafe(18),
+        "lan_addresses": lan_addresses,
+    }
+
+
+def basic_authorization(access_key):
+    credential = base64.b64encode(f"{LAN_USERNAME}:{access_key}".encode("utf-8")).decode("ascii")
+    return f"Basic {credential}"
+
+
+def make_handler(state, *, allowed_hosts=LOOPBACK_HOSTS, access_key=None):
+    allowed_hosts = frozenset(host.lower() for host in allowed_hosts)
+
     class Handler(BaseHTTPRequestHandler):
         server_version = "GitDashboard/1"
 
+        def request_host(self):
+            try:
+                return (urlsplit("//" + self.headers.get("Host", "")).hostname or "").lower()
+            except ValueError:
+                return ""
+
+        def authorized(self):
+            if access_key is None:
+                return True
+            header = self.headers.get("Authorization", "")
+            if not header.startswith("Basic "):
+                return False
+            try:
+                decoded = base64.b64decode(header[6:], validate=True).decode("utf-8")
+                username, supplied_key = decoded.split(":", 1)
+            except (ValueError, UnicodeError):
+                return False
+            return hmac.compare_digest(username, LAN_USERNAME) and hmac.compare_digest(supplied_key, access_key)
+
+        def require_access(self, *, json_errors=False):
+            if self.request_host() not in allowed_hosts:
+                if json_errors:
+                    self.json_response({"error": {"code": "forbidden", "message": "Dashboard host not allowed."}}, 403)
+                else:
+                    self.send_error(403, "Dashboard host not allowed")
+                return False
+            if not self.authorized():
+                self.send_response(401)
+                self.send_header("WWW-Authenticate", 'Basic realm="CommitandSee LAN"')
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", "0")
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.end_headers()
+                return False
+            return True
+
+        def same_origin(self):
+            try:
+                origin = urlsplit(self.headers.get("Origin", ""))
+                origin_port = origin.port or (80 if origin.scheme == "http" else None)
+            except ValueError:
+                return False
+            return (origin.scheme == "http" and (origin.hostname or "").lower() == self.request_host()
+                    and origin_port == self.server.server_port)
+
         def do_GET(self):
-            host = self.headers.get("Host", "").split(":", 1)[0].lower()
-            if host not in {"127.0.0.1", "localhost"}:
-                self.send_error(403, "Local dashboard only")
+            if not self.require_access():
                 return
             route = urlsplit(self.path).path
             if route in {"/", "/index.html"}:
@@ -1053,14 +1184,15 @@ def make_handler(state):
             self.wfile.write(data)
 
         def do_POST(self):
-            allowed = {f"http://127.0.0.1:{self.server.server_port}", f"http://localhost:{self.server.server_port}"}
-            if self.headers.get("Origin") not in allowed or "http://" + self.headers.get("Host", "") not in allowed:
-                self.json_response({"error": {"code": "forbidden", "message": "Local same-origin requests only."}}, 403)
+            if not self.require_access(json_errors=True):
+                return
+            if not self.same_origin():
+                self.json_response({"error": {"code": "forbidden", "message": "Same-origin requests only."}}, 403)
                 return
             github_actions = {"/api/github/" + action: action for action in ("start", "cancel", "disconnect")}
             if self.path not in {"/api/repositories", "/api/repositories/remove",
                                  "/api/github/repositories", "/api/github/import", "/api/commit-pulls",
-                                 "/api/local-insights", "/api/local-insights/options", "/api/worktree-diff",
+                                 "/api/local-insights", "/api/local-insights/options", "/api/worktree-diff", "/api/history-graph",
                                  *github_actions}:
                 self.json_response({"error": {"code": "not_found", "message": "Unknown endpoint."}}, 404)
                 return
@@ -1070,7 +1202,9 @@ def make_handler(state):
                     raise RepositoryError("invalid_request", "Send a JSON object no larger than 8 KiB.")
                 self.connection.settimeout(5)
                 body = json.loads(self.rfile.read(length))
-                if self.path in {"/api/local-insights", "/api/local-insights/options"}:
+                if self.path == "/api/history-graph":
+                    result, status = state.inspect_local_changes(body, graph=True), 200
+                elif self.path in {"/api/local-insights", "/api/local-insights/options"}:
                     result, status = state.inspect_local_changes(body, inventory=self.path.endswith("/options")), 200
                 elif self.path == "/api/worktree-diff":
                     result, status = state.worktree_diff(body), 200
@@ -1125,9 +1259,12 @@ def main(argv=None):
     scan = sub.add_parser("scan", parents=[common], help="Collect Git data and export a self-contained HTML report")
     scan.add_argument("--output", default="git-activity.html")
     scan.add_argument("--json", dest="json_output", help="Also write the machine-readable snapshot")
-    serve = sub.add_parser("serve", parents=[common], help="Run the auto-refreshing dashboard on localhost")
+    scan.add_argument("--audit", help="Also write a read-only work audit text report")
+    serve = sub.add_parser("serve", parents=[common], help="Run the auto-refreshing dashboard")
     serve.add_argument("--port", type=int, default=8765)
     serve.add_argument("--interval", type=int, help="Local refresh interval in seconds (minimum 5, default 30)")
+    serve.add_argument("--lan", action="store_true",
+                       help="Allow authenticated access from this computer's private local network")
     demo = sub.add_parser("demo", help="Export a clearly labeled example using synthetic data")
     demo.add_argument("--output", default="demo.html")
     args = parser.parse_args(argv)
@@ -1153,6 +1290,8 @@ def main(argv=None):
                 export_html(args.output, snapshot)
                 if args.json_output:
                     atomic_json(args.json_output, snapshot)
+                if args.audit:
+                    Path(args.audit).write_text(audit_text(snapshot.get("work_feed", {})), encoding="utf-8")
             finally:
                 collector.auth.close()
             ok = sum(r["status"] != "error" for r in snapshot["repositories"])
@@ -1160,9 +1299,18 @@ def main(argv=None):
             return 0 if ok else 2
         print("Collecting local Git data…", flush=True)
         state = LiveState(collector, args.config)
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(state))
+        access = server_access(lan=args.lan)
+        server = ThreadingHTTPServer((access["bind_host"], args.port), make_handler(
+            state, allowed_hosts=access["allowed_hosts"], access_key=access["access_key"]))
         state.worker.start()
-        print(f"Open http://127.0.0.1:{args.port} — refresh every {config['refresh_seconds']} seconds. Ctrl+C stops.", flush=True)
+        if args.lan:
+            print("CommitandSee LAN access is enabled over unencrypted HTTP. Use only on a trusted private network.", flush=True)
+            for address in access["lan_addresses"]:
+                print(f"LAN URL: http://{address}:{args.port}", flush=True)
+            print(f"Username: {LAN_USERNAME}\nAccess key: {access['access_key']}", flush=True)
+            print("Every browser or API request must use these credentials. Ctrl+C stops.", flush=True)
+        else:
+            print(f"Open http://127.0.0.1:{args.port} — refresh every {config['refresh_seconds']} seconds. Ctrl+C stops.", flush=True)
         try:
             server.serve_forever(poll_interval=0.5)
         except KeyboardInterrupt:

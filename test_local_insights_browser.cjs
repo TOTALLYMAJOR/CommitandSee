@@ -48,6 +48,29 @@ async function fixture(t,options={}){
 async function choose(page){await page.selectOption('#insights-repository','local-0');await page.locator('#insights-source option[value="branch:topic"]').waitFor({state:'attached'});await page.selectOption('#insights-source','branch:topic');}
 async function scan(page){await choose(page);await page.clock.fastForward(200);await page.locator('#insights-results .insights-file').first().waitFor();}
 
+test('history keeps both merge parents, scopes WALE counts and clears stale rows',async t=>{
+  const {page}=await fixture(t);
+  const head='a'.repeat(40),left='b'.repeat(40),right='c'.repeat(40);
+  const row=(oid,parents)=>({oid,parents,author:'Test Owner',time:1700000000,subject:'<b>review</b>',refs:[]});
+  await page.route('**/api/history-graph',route=>route.fulfill({json:{
+    head,rows:[row(head,[left,right]),row(left,[]),row(right,[])],
+    evidence:{source:'WALE task store',active:2,blocked:1,total:4}
+  }}));
+  await page.selectOption('#graph-repo','local-0');
+  await page.click('#graph-load');
+  await page.locator('.graph-row').first().waitFor();
+  assert.match(await page.textContent('#graph-status'),/WALE task store @ aaaaaaa.*2 active.*1 blocked/);
+  assert.equal(await page.locator('#graph-list b').count(),0);
+  await page.fill('#graph-search',head);
+  await page.press('#graph-search','Enter');
+  const detail=await page.textContent('#graph-detail');
+  assert.ok(detail.includes(left)&&detail.includes(right));
+  assert.ok(await page.locator('#graph-lines').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v)));
+  await page.selectOption('#graph-repo','local-1');
+  assert.equal(await page.locator('.graph-row').count(),0);
+  assert.doesNotMatch(await page.textContent('#history-graph'),/aaaaaaa/);
+});
+
 test('mixed local insights display evidence, scope and exact saved-version limits',async t=>{
   const {page,calls}=await fixture(t);assert.equal(calls.length,0,'no automatic inspection');
   await scan(page);

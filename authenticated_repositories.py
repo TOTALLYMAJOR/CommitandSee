@@ -242,12 +242,19 @@ def collect_authenticated(item, cache_root, config, auth):
             zone_name=zone_name, now=now, max_commits=config["max_commits"],
             patterns=tuple(item.get("exclude_globs", [])), shallow=shallow)
         history.update(collected_at=now.isoformat(), cached=False)
+        if config.get("work_feed", {}).get("enabled") and config["work_feed"].get("discover_tasks", True):
+            from native_backlogs import discover
+            backlog = discover(git, head)
+        else:
+            backlog = None
         # The caller also guards publication; this protects direct callers and
         # prevents a revoked session from returning cached private measurements.
         with auth.session_guard(generation, account_id):
             status = "partial" if shallow or history["truncated"] else "ok"
             result.update(head=head, ref=branch, history=history, private=metadata["private"], status=status)
             result["source_status"]["history"] = status
+            if backlog is not None:
+                result["_backlog"] = backlog
             if shallow:
                 result["warnings"].append("GitHub cache is limited to 2,000 commit depth; earlier history and boundary LOC are incomplete.")
             return result

@@ -40,6 +40,13 @@ class LocalInsightsAPITests(unittest.TestCase):
         self.assertNotIn('INSIGHTS_ONLY_SENTINEL', json.dumps(self.state.read()))
         self.assertFalse(list(self.repo.iterdir()))
 
+    def test_graph_rejects_unregistered_ids_and_path_overrides(self):
+        with patch.object(app.local_insights, 'history_graph') as read:
+            for body in [{'repository': 'unknown'}, {'repository': 'fixture-id', 'path': '.'}]:
+                with self.assertRaises(app.RepositoryError):
+                    self.state.inspect_local_changes(body, graph=True)
+            read.assert_not_called()
+
     def test_inventory_uses_same_registration_gate(self):
         with patch.object(app.local_insights, 'options', return_value={'sources': []}) as scan:
             self.assertEqual(self.state.inspect_local_changes({'repository': 'fixture-id'}, inventory=True), {'sources': []})
@@ -141,7 +148,8 @@ class LocalInsightsAPITests(unittest.TestCase):
             connection.close()
             return result
 
-        for route, body, name in [('/api/local-insights/options', {'repository': 'fixture-id'}, 'options'),
+        for route, body, name in [('/api/history-graph', {'repository': 'fixture-id'}, 'history_graph'),
+                                  ('/api/local-insights/options', {'repository': 'fixture-id'}, 'options'),
                                   ('/api/local-insights', self.body, 'analyze')]:
             with self.subTest(route=route), patch.object(app.local_insights, name, return_value={'ok': True}) as scan:
                 raw = json.dumps(body)

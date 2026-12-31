@@ -13,6 +13,12 @@ The dashboard listens on 127.0.0.1, using an available port. It does not install
 service, change your startup applications, or update itself. If the browser does
 not open, copy the Dashboard URL printed in the console into your browser.
 
+To allow devices on the same trusted private network, start it from PowerShell as
+CommitandSee.exe --lan. The console prints the LAN URL, username, and a fresh access
+key required for every request. If Windows Firewall asks, allow Private networks
+only. LAN mode uses unencrypted HTTP: never expose its port to the internet or use
+it on public Wi-Fi. Use a VPN or authenticated HTTPS reverse proxy instead.
+
 Your files are stored outside this extracted folder:
   %LOCALAPPDATA%\CommitandSee\config.json
   %LOCALAPPDATA%\CommitandSee\config.json.registry.sqlite3
@@ -48,6 +54,7 @@ Command-line overrides:
   CommitandSee.exe --no-browser
   CommitandSee.exe --config C:\settings\config.json --state C:\settings\observations.json
   CommitandSee.exe --port 8765
+  CommitandSee.exe --lan
 
 Keep configuration and state outside the application folder and monitored Git
 repositories. Configuration, SQLite registry, and observation state need separate

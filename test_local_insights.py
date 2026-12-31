@@ -60,6 +60,33 @@ class LocalInsightTests(unittest.TestCase):
                 (hashlib.sha256(p.read_bytes()).hexdigest(),p.stat().st_mode)
                 for p in self.root.rglob('*') if p.is_file() or p.is_symlink()}
 
+    def test_graph_merge_and_wale_counts_are_bound_to_committed_head(self):
+        import json
+        self.git('switch', '-c', 'topic')
+        self.write('devctl.yaml', json.dumps({
+            'kind': 'DevelopmentControlPlane', 'apiVersion': 'devctl.design-intelligence/v2',
+            'spec': {'tasks': {'root': '.dev/tasks'}, 'planes': {'intent': {'backlog': {
+                'sources': [{'role': 'active', 'path': '.dev/tasks', 'parser': 'task-store'}]}}}}
+        }))
+        task = '.dev/tasks/active/t.json'
+        self.write(task, json.dumps(dict(id='t', schemaVersion=3, title='Private', status='active')))
+        self.commit('Add task')
+        topic = self.git('rev-parse', 'HEAD').strip()
+        self.git('switch', 'main')
+        self.git('merge', '--no-ff', '-m', 'Merge topic', 'topic')
+        self.git('tag', 'v1')
+        self.write(task, 'invalid uncommitted content')
+        before = self.hashes()
+        graph = insights.history_graph(self.repo, self.repo/'.git')
+        self.assertEqual(before, self.hashes())
+        head = next(r for r in graph['rows'] if r['oid'] == graph['head'])
+        self.assertEqual(head['parents'], [self.base, topic])
+        self.assertIn('tags/v1', head['refs'])
+        self.assertEqual(graph['evidence'], dict(source='WALE task store', active=1, blocked=0, total=1))
+        self.assertNotIn('Private', json.dumps(graph))
+        with self.assertRaises(insights.InsightError):
+            insights.history_graph(self.repo, self.root)
+
     def feature(self):
         self.git('switch','-c','feature')
         content=(self.repo/'story.txt').read_text()

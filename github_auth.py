@@ -84,10 +84,36 @@ _PULL_PATH = re.compile(r"/repos/[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}/)[A-Za
                         r"/commits/[a-f0-9]{40}/pulls\?per_page=100")
 
 
+def _feed_path(path):
+    """Narrow read-only telemetry endpoints; never accept arbitrary API URLs."""
+    parsed = urlsplit(path)
+    match = re.fullmatch(r"/repos/[A-Za-z0-9][A-Za-z0-9-]{0,38}/(?!\.{1,2}/)[A-Za-z0-9_.-]{1,100}/"
+                         r"(branches|issues|issues/[1-9][0-9]*/timeline|pulls/[1-9][0-9]*)", parsed.path)
+    if parsed.scheme or parsed.netloc or parsed.fragment or not match:
+        return None
+    endpoint = match[1]
+    try:
+        query = parse_qs(parsed.query, strict_parsing=True)
+    except ValueError:
+        return None
+    if endpoint.startswith("pulls/"):
+        return "object" if not query else None
+    allowed = {"per_page", "page", "state"} if endpoint == "issues" else {"per_page", "page"}
+    if set(query) - allowed or query.get("state", ["all"]) != ["all"]:
+        return None
+    for key in ("page", "per_page"):
+        values = query.get(key, ["1"])
+        if len(values) != 1 or not re.fullmatch(r"[1-9][0-9]{0,2}", values[0]) or int(values[0]) > (100 if key == "per_page" else 100):
+            return None
+    return "list"
+
+
 def _api_path(path):
     if not isinstance(path, str):
         raise GitHubAuthError("invalid_endpoint", "Unsupported GitHub API request.")
     if _PULL_PATH.fullmatch(path):
+        return path
+    if _feed_path(path):
         return path
     parsed = urlsplit(path)
     if parsed.scheme or parsed.netloc or parsed.fragment:
@@ -149,14 +175,19 @@ def _request_json(method, url, *, data=None, token=None):
             raise GitHubAuthError("response_too_large", "GitHub's response exceeded the local response limit.", 502)
         result = json.loads(payload)
     except HTTPError as error:
-        raise _http_error(error.code) from None
+        failure = _http_error(error.code)
+        retry = error.headers.get("Retry-After", "") if error.headers else ""
+        reset = error.headers.get("X-RateLimit-Reset", "") if error.headers else ""
+        failure.retry_after = min(86400, max(300, int(retry) if retry.isdigit() else 0,
+                                           int(reset) - int(time.time()) if reset.isdigit() else 0))
+        raise failure from None
     except (URLError, OSError, TimeoutError):
         raise GitHubAuthError("github_unavailable", "Cannot reach GitHub. Check your connection and try again.", 503) from None
     except GitHubAuthError:
         raise
     except (ValueError, UnicodeError):
         raise GitHubAuthError("invalid_response", "GitHub returned an invalid response.", 502) from None
-    expected = list if _PULL_PATH.fullmatch(url.removeprefix(API_ROOT)) else dict
+    expected = list if _PULL_PATH.fullmatch(url.removeprefix(API_ROOT)) or _feed_path(url.removeprefix(API_ROOT)) == "list" else dict
     if not isinstance(result, expected):
         raise GitHubAuthError("invalid_response", "GitHub returned an invalid response.", 502)
     return result

@@ -29,6 +29,11 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
 .insights-body{padding:16px 20px 20px}.insights-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.insights-controls .field{min-width:0}.insights-controls select{width:100%;max-width:100%;min-width:0}.insights-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.insights-note{font-size:12px;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}.insights-warnings{padding-left:20px;color:var(--amber);font-size:12px;overflow-wrap:anywhere}.insights-files{list-style:none;padding:0;margin:16px 0 0}.insights-file{padding:14px 0;border-top:1px solid var(--border);overflow-wrap:anywhere}.insights-file h3{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre-wrap}.insights-file .chip{white-space:normal;margin:8px 0}.insights-file p,.insights-file li{font-size:12px;white-space:pre-wrap}.insights-file ul{padding-left:20px}.insights-status{min-height:1.5em;font-size:13px;overflow-wrap:anywhere}.insights-summary{font-size:15px;font-variant-numeric:tabular-nums;margin-top:12px}.insights-result-header{margin-top:18px}
 @media(max-width:760px){.insights-controls{grid-template-columns:1fr}.insights-body{padding:14px}.insights-actions button{flex:1}.insights-controls .field{flex:auto}}
 .change-shell{margin-top:10px;border:1px solid #ffffff1a;border-radius:10px;overflow:hidden;background:#05081180}.change-overview{display:flex;gap:8px;flex-wrap:wrap;padding:9px 10px;border-bottom:1px solid #ffffff12}.change-tabs{display:flex;gap:4px;padding:8px 8px 0;overflow-x:auto}.change-tab{min-height:32px;padding:5px 9px;border:0;border-bottom:2px solid transparent;border-radius:5px 5px 0 0;background:transparent;color:var(--muted);font-size:10px;white-space:nowrap}.change-tab[aria-selected=true]{color:var(--text);border-color:var(--green);background:#ffffff08}.change-panel{padding:7px 9px 10px}.change-panel[hidden]{display:none}.file-diff{border-top:1px solid #ffffff12}.file-diff:first-child{border-top:0}.file-diff>summary{display:flex;align-items:center;gap:8px;padding:8px 2px;color:var(--text);cursor:pointer;list-style-position:inside}.change-kind{min-width:62px;color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.05em}.diff-path{overflow-wrap:anywhere;white-space:pre-wrap}.diff-result{margin:0 0 8px;padding:9px;border:1px solid #ffffff12;border-radius:8px;background:#020409}.diff-meta{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:7px;color:var(--muted);font-size:10px}.diff-output{margin:0;max-height:360px;overflow:auto;color:#c9d1d9;font:10px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:4}.diff-error{color:#fda4af;white-space:pre-wrap}.change-empty{padding:10px 2px;color:var(--muted);font-size:10px}@media(max-width:640px){.change-overview{display:grid;grid-template-columns:1fr 1fr}.diff-output{max-height:300px}.change-kind{min-width:54px}}
+.feed-body{padding:0 20px 20px;font-size:14px;line-height:1.6;color:var(--text,#e8edf2)}
+.feed-body p{overflow-wrap:anywhere;margin:8px 0}.feed-body summary{cursor:pointer;padding:10px 0;font-weight:600}
+.feed-evidence{padding:4px 12px 16px;font-size:13px}.feed-body details{border-top:1px solid rgba(255,255,255,.08)}
+#feed-findings summary{color:var(--text,#e8edf2)}#feed-summary{font-size:13px;color:var(--muted,#a7b2bf)}
+@media(max-width:640px){.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px;gap:10px}.controls .field{min-width:0}.controls select{min-width:0;width:100%}.control-actions{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.control-actions button{width:100%;padding:10px;font-size:12px}.feed-body{padding:0 16px 16px}.feed-evidence{padding:4px 0 12px}}
 </style>
 <style>
 /* GitHub connection uses the same local dashboard palette and native dialog. */
@@ -45,6 +50,27 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
 #github-import,#github-start{background:linear-gradient(110deg,#34d399,#6366f1);color:#030712;border:0}
 #github-session-note{font-size:12px}#github-access{display:inline-block;margin-top:12px}
 @media(max-width:640px){#github-dialog{padding:20px}.github-toolbar{align-items:stretch}.github-toolbar button{flex:1}#github-dialog .dialog-actions button{flex:1}}
+</style>
+<style>
+#history-graph{background:#181a1c;color:#eef2f6;border:1px solid #393e44;overflow:hidden;padding:0;color-scheme:dark}
+#history-graph .graph-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:13px 16px;background:#232629}
+#history-graph h2{color:inherit;margin:0 auto 0 0}
+#history-graph :is(input,select,button){background:#17191b;color:inherit;border:1px solid #50565e;border-radius:5px;padding:7px 10px;max-width:100%;min-width:0;font:inherit}
+#history-graph button{cursor:pointer}
+#history-graph button:hover,#history-graph button:focus-visible{border-color:#32d5cc}
+#history-graph :focus-visible{outline:2px solid #65e3dd;outline-offset:-2px}
+#graph-status,#graph-detail{padding:10px 16px;color:#c6cfd6;font-size:13px;overflow-wrap:anywhere}
+#graph-detail{background:#232629;border-top:1px solid #42484e}
+#graph-scroll{overflow:auto;max-height:520px;position:relative;overscroll-behavior:contain}
+#graph-lines{position:absolute;top:0;left:0;pointer-events:none}
+#history-graph .graph-row{display:flex;align-items:center;gap:10px;width:100%;height:37px;min-width:var(--row-min);padding:0 14px 0 var(--gutter);border:0;border-top:1px solid #2b3034;border-radius:0;background:transparent;font:14px system-ui;text-align:left}
+#history-graph .graph-row:is(:hover,[aria-pressed=true]){background:#12454388}
+.graph-row .subject{flex:1;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.graph-row .ref{max-width:29%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid currentColor;padding:2px 7px;border-radius:4px;font-size:12px;color:#4eddd6}
+.graph-row .tag{color:#73eaa7}.graph-row .remote{color:#aabaff}
+.graph-row .author{border-radius:50%;background:#373e46;color:#fff;font:bold 11px/24px system-ui;width:24px;text-align:center}
+.graph-row time,.graph-row code{font:12px monospace;color:#bac5cf;width:8ch;text-align:right;background:transparent}
+@media(max-width:650px){#history-graph .graph-row{gap:5px;font-size:13px}.graph-row time,.graph-row .author{display:none}}
 </style>
 </head>
 <body>
@@ -63,6 +89,15 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
     <div class="control-actions"><button id="add-button" type="button" hidden>Add repository</button><button id="github-button" type="button" hidden>Connect GitHub</button><button id="export-button" type="button">Export JSON</button><button id="refresh-button" type="button"><span class="refresh-icon" aria-hidden="true">↻</span>Refresh view</button></div>
   </div>
   <div class="scope-note"><span id="selection-note"></span><span id="timezone-note"></span></div>
+  <section class="panel section-gap" id="work-feed-panel" aria-labelledby="work-feed-title">
+    <div class="panel-head"><div><h2 id="work-feed-title">Work feed</h2><p class="panel-sub">Read-only findings, source freshness and recent observed activity.</p></div><button id="feed-export" type="button">Export audit</button></div>
+    <div class="feed-body"><p id="feed-summary" role="status"></p><div id="feed-findings"></div>
+      <details id="feed-sources"><summary>Evidence coverage and freshness</summary><div id="feed-source-list"></div></details>
+      <details id="feed-activity"><summary>Recent activity · unique events</summary><div id="feed-event-list"></div></details>
+      <details id="feed-loc"><summary>LOC comparisons and baselines</summary><div id="feed-loc-list"></div></details>
+    </div>
+  </section>
+  <details class="section-gap" id="feed-analytics"><summary>Analytics · collected Git history</summary>
   <section class="metrics" id="metrics" aria-label="Selected repository metrics"></section>
   <div class="chart-controls"><div class="field"><label for="interval-select">Chart interval</label><select id="interval-select"><option value="auto">Daily commits / weekly lines</option><option value="week">Week</option><option value="day">Day</option><option value="60">Hour</option><option value="15">15 minutes</option></select></div><div class="field" id="chart-day-field" hidden><label for="chart-day">Chart date</label><input id="chart-day" type="date"></div><button id="reset-zoom" type="button" hidden>Reset zoom</button></div>
   <section class="charts" aria-label="Git history charts">
@@ -88,7 +123,19 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
       </div>
     </div>
   </section>
+  </details>
   <section class="panel section-gap" aria-labelledby="repos-heading"><div class="panel-head"><div><h2 id="repos-heading">Repository overview</h2><p class="panel-sub">History follows the configured ref. Working state includes registered worktrees.</p></div><span class="chip" id="repo-count"></span></div><div class="table-wrap" id="repository-table"></div></section>
+  <section class="panel section-gap" id="history-graph" hidden aria-labelledby="graph-title">
+    <div class="graph-bar"><h2 id="graph-title">Commit history</h2>
+      <select id="graph-repo" aria-label="History repository"></select>
+      <button type="button" id="graph-load">Load history</button>
+      <input type="search" id="graph-search" placeholder="Find commit, author or ref" aria-label="Find commit, author or ref" disabled>
+      <button type="button" id="graph-next" disabled>Next match</button>
+    </div>
+    <div id="graph-status" role="status"></div>
+    <div id="graph-scroll"><canvas id="graph-lines" aria-hidden="true"></canvas><div id="graph-list"></div></div>
+    <div id="graph-detail" hidden aria-live="polite"></div>
+  </section>
   <section class="panel section-gap" id="local-insights-panel" aria-labelledby="local-insights-heading">
     <div class="panel-head"><div><h2 id="local-insights-heading">Local change insights</h2><p class="panel-sub">Compare actual changes with a target and look for matching saved file versions.</p></div></div>
     <div class="insights-body">
@@ -713,7 +760,113 @@ function updateInsightControls(){
   $('insights-reload').disabled=!repo||Boolean(insightsBusy);
   $('insights-results').setAttribute('aria-busy',String(insightsBusy==='scan'));
 }
+let graphRequest,graphIdentity='',graphRows=[],graphIndex=-1;
+function graphRepo(){return insightRepos().find(r=>r.id===$('graph-repo').value);}
+function clearGraph(){
+  graphRequest?.abort();graphRequest=null;graphRows=[];graphIndex=-1;
+  $('graph-list').replaceChildren();$('graph-lines').width=0;$('graph-lines').style.width='0';
+  $('graph-detail').hidden=true;$('graph-detail').textContent='';
+  $('graph-search').value='';$('graph-search').disabled=$('graph-next').disabled=true;
+  const repo=graphRepo();graphIdentity=insightIdentity(repo);$('graph-load').disabled=!repo;
+  $('graph-status').textContent=repo?'Load local branches, cached remotes and tags.':'Choose a local checkout to view its history.';
+}
+function syncGraph(){
+  const repos=insightRepos(),picker=$('graph-repo');
+  $('history-graph').hidden=!repos.length;
+  optionList(picker,repos.map(r=>[r.id,r.name||r.path]),'Choose repository');
+  if(repos.length===1)picker.value=repos[0].id;
+  if(insightIdentity(graphRepo())!==graphIdentity||!graphIdentity)clearGraph();
+}
+function selectCommit(index){
+  const list=$('graph-list'),row=graphRows[index],detail=$('graph-detail');
+  list.children[graphIndex]?.setAttribute('aria-pressed','false');graphIndex=index;
+  detail.hidden=false;
+  if(!row){detail.textContent='No matching commit in this snapshot.';return;}
+  list.children[index].setAttribute('aria-pressed','true');
+  detail.textContent=[row.subject,row.author,new Date(row.time*1000).toLocaleString(),row.oid,...row.refs,
+    'Parents '+(row.parents.join(' · ')||'none recorded')].join('  ·  ');
+}
+function findCommit(next){
+  const q=$('graph-search').value.trim().toLowerCase(),n=graphRows.length;
+  for(let k=0;k<n;k++){
+    const i=((next?graphIndex+1:0)+k)%n,r=graphRows[i];
+    if([r.subject,r.author,r.oid,...r.refs].join(' ').toLowerCase().includes(q)){
+      selectCommit(i);$('graph-list').children[i].scrollIntoView({block:'nearest'});return;
+    }
+  }
+  selectCommit(-1);
+}
+function drawHistory(result){
+  const list=$('graph-list'),canvas=$('graph-lines'),colors=['#25d5cd','#92adff','#be96ff','#ff88c8','#ffd073','#76dfa2'];
+  const lanes=[],steps=[];let width=1,serial=0;
+  graphRows=result.rows;
+  for(const [i,r] of graphRows.entries()){
+    let col=lanes.findIndex(l=>l?.id===r.oid);
+    const insert=(id,color)=>{let j=lanes.indexOf(null);if(j<0)j=lanes.length;lanes[j]={id,color:color||colors[serial++%colors.length]};return j;};
+    if(col<0)col=insert(r.oid);
+    const color=lanes[col].color,edges=[];
+    lanes.forEach((l,j)=>{if(l&&j!==col)edges.push([j,j,l.color]);});
+    lanes[col]=null;
+    r.parents.forEach((id,k)=>{
+      let j=lanes.findIndex(l=>l?.id===id);
+      if(j<0){if(!k){j=col;lanes[j]={id,color};}else j=insert(id);}
+      edges.push([col,j,lanes[j].color]);
+    });
+    width=Math.max(width,lanes.length);steps.push({col,color,edges});
+    const button=el('button','graph-row');button.type='button';button.setAttribute('aria-pressed','false');
+    const refs=r.refs.map(x=>x.replace(/^(heads|tags|remotes)\//,''));
+    if(r.oid===result.head)refs.unshift('HEAD');
+    if(refs.length)button.append(el('span','ref '+(r.refs[0]?.startsWith('tags/')?'tag':r.refs[0]?.startsWith('remotes/')?'remote':''),refs.join(' · ')));
+    const age=Math.max(0,Math.floor(Date.now()/1000-r.time));
+    const initials=r.author.split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+    button.append(el('span','subject',r.subject||'(untitled)'),el('span','author',initials),
+      el('time','',age>=86400?Math.floor(age/86400)+'d':age>=3600?Math.floor(age/3600)+'h':Math.floor(age/60)+'m'),el('code','',r.oid.slice(0,7)));
+    button.title=[r.author,r.subject,...r.refs,r.parents.length+' parents'].join(' · ');
+    button.setAttribute('aria-label',button.title+' '+r.oid.slice(0,7));
+    button.onclick=()=>selectCommit(i);list.append(button);
+  }
+  const w=width*20+18,h=steps.length*37,d=Math.min(2,window.devicePixelRatio||1);
+  if(width>32||!canvas.getContext('2d')){
+    list.style.setProperty('--gutter','14px');list.style.setProperty('--row-min','260px');
+    $('graph-status').textContent+=' / Text view · select a commit for parents';return;
+  }
+  list.style.setProperty('--gutter',w+'px');list.style.setProperty('--row-min',(w+245)+'px');
+  canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.scale(d,d);ctx.lineWidth=2.4;
+  const x=j=>18+j*20;
+  steps.forEach(({col,color,edges},i)=>{
+    const y=i*37+18.5;
+    for(const [a,b,c] of edges){
+      ctx.strokeStyle=c;ctx.beginPath();ctx.moveTo(x(a),y);
+      ctx.bezierCurveTo(x(a),y+22,x(b),y+15,x(b),y+37);ctx.stroke();
+    }
+    ctx.fillStyle='#181a1c';ctx.strokeStyle=color;ctx.beginPath();ctx.arc(x(col),y,6,0,2*Math.PI);ctx.fill();ctx.stroke();
+    if(graphRows[i].oid===result.head){ctx.fillStyle=color;ctx.fill();}
+  });
+}
+$('graph-repo').onchange=clearGraph;
+$('graph-search').oninput=()=>findCommit(false);
+$('graph-search').onkeydown=e=>{if(e.key==='Enter')findCommit(true);};
+$('graph-next').onclick=()=>findCommit(true);
+$('graph-load').onclick=async()=>{
+  clearGraph();const repo=graphRepo();if(!repo)return;
+  const ctl=graphRequest=new AbortController(),status=$('graph-status');
+  status.textContent='Reading local history…';
+  try{
+    const result=await insightRequest('/api/history-graph',{repository:repo.id},ctl);
+    if(ctl!==graphRequest)return;
+    const tree=asArray(repo.worktrees).find(t=>t.path===repo.path&&t.status==='ok');
+    const working=tree?.dirty===false?'clean':tree?.dirty===true?'changes observed':'unknown';
+    const e=result.evidence;
+    status.textContent=['Working tree · '+working,result.rows.length+' commits'+(result.limited?' · limited to 200':'')+(result.shallow?' · shallow':''),
+      'Cached refs',e?e.source+' @ '+result.head.slice(0,7)+' · '+e.active+' active · '+e.blocked+' blocked · '+e.total+' total':'Task evidence unavailable'].join('   /   ');
+    drawHistory(result);$('graph-search').disabled=$('graph-next').disabled=!graphRows.length;
+    $('graph-load').textContent='Refresh history';
+  }catch(err){if(ctl===graphRequest){clearGraph();status.textContent=err.message;}}
+};
 function syncInsights(){
+  syncGraph();
   const repos=insightRepos(),picker=$('insights-repository'),list=JSON.stringify(repos.map(repo=>[repo.id,repo.name||repo.path]));
   if(list!==insightsRepoList){optionList(picker,repos.map(repo=>[repo.id,string(repo.name||repo.path)]),'Choose a repository');insightsRepoList=list;}
   const repo=repos.find(repo=>repo.id===picker.value),identity=insightIdentity(repo);
@@ -818,10 +971,61 @@ $('insights-reload').addEventListener('click',()=>loadInsightOptions({inspect:tr
 for(const id of ['insights-source','insights-target'])$(id).addEventListener('change',queueInsightScan);
 $('insights-scan').addEventListener('click',inspectLocalChanges);
 function renderConnection(){const chip=$('connection'),label=$('connection-label'),dot=chip.querySelector('.dot'),age=(Date.now()-Date.parse(data.generated_at))/1000,stale=data.live&&Number.isFinite(age)&&age>Math.max(120,Number(data.refresh_seconds||30)*4);chip.className='chip '+(connectionError?'bad':data.collection_running?'blue':stale?'warn':data.live?'good':'');label.textContent=connectionError?'Collector unavailable':data.collection_running?'Scanning…':stale?'Last snapshot is stale':data.live?'Live · '+(data.refresh_seconds||30)+'s refresh':data.demo?'Demo snapshot':'Saved snapshot';dot.className='dot'+(data.live&&!connectionError&&!stale?' live':'');$('updated').textContent='Observed '+stamp(data.generated_at);$('connection-banner').hidden=!connectionError;$('connection-banner').textContent=connectionError?connectionError+' Showing the last available observation from '+stamp(data.generated_at)+'.':'';$('add-button').hidden=!(data.live&&data.repository_management&&location.protocol!=='file:');$('github-button').hidden=$('add-button').hidden;$('refresh-button').disabled=fetching||!data.live;$('refresh-button').title=data.live?'Read the latest local collector snapshot':'A saved report is static. Run the Python dashboard for automatic refresh.';}
+function renderFeed(repos){
+  if(!data.work_feed)$('feed-analytics').open=true;
+  const feed=data.work_feed||{},keys=new Set(repos.map(r=>String(r.github_url||r.url||'local:'+r.id).toLowerCase()));
+  const selectedRow=r=>!r.repo_id||keys.has(r.repo_id),sources=asArray(feed.sources).filter(selectedRow),findings=asArray(feed.findings).filter(selectedRow);
+  const fresh=f=>{const age=(Date.now()-Date.parse(f.observed_at))/1000;return Number.isFinite(age)&&age>=0&&age<=Number(f.freshness_seconds||120);};
+  const classification=f=>fresh(f)?f.classification:'unknown';
+  const count=findings.filter(f=>classification(f)==='potentially forgotten').length,unknown=findings.filter(f=>classification(f)==='unknown').length;
+  $('feed-summary').textContent=feed.report?`${count} potentially forgotten · ${unknown} unknown · report revision ${feed.report.revision||'unknown'}. Counts are unique observed events, not productivity.`:(asArray(feed.errors).join(' ')||'Work feed not present in this snapshot. Missing evidence is unknown.');
+  const host=$('feed-findings'),open=new Set([...host.querySelectorAll('details[open]')].map(n=>n.dataset.finding));
+  const focused=host.contains(document.activeElement)?document.activeElement.closest('details')?.dataset.finding:null;
+  const visible=findings.filter(f=>classification(f)!=='exempt');
+  host.replaceChildren();
+  for(const f of visible){
+    const item=el('details','data-disclosure');item.dataset.finding=f.finding_id;item.open=open.has(f.finding_id);
+    const summary=el('summary','',`${classification(f)} · ${f.title||f.id}`);item.append(summary);
+    const body=el('div','feed-evidence');
+    for(const line of [f.reason,`Native authority: ${f.authority||'unknown'} · state: ${f.native_state||f.state||'unknown'}`,
+      `Rule: ${f.rule} · threshold: ${f.threshold_seconds<3600?f.threshold_seconds+' seconds':f.threshold_seconds/3600+' hours'}`,
+      `Last qualifying activity: ${stamp(f.last_activity_at)} · first observed: ${stamp(f.first_observed_at)}`,
+      `Observed: ${stamp(f.observed_at)} · ${fresh(f)?f.freshness:'stale or unknown'} · last success: ${stamp(f.last_success_at)}`,
+      `Continuous coverage since: ${stamp(f.continuous_since)} · observation gap: ${f.observation_gap_seconds??'none recorded'} seconds`,
+      `Evidence: ${JSON.stringify(f.evidence||[])}`,`Linked evidence: ${JSON.stringify(f.related_evidence||[])}`,
+      `Unresolved explicit links: ${JSON.stringify(f.unresolved_links||[])}`,`Missing or limited evidence: ${asArray(f.limitations).join('; ')||'None reported'}`,
+      'Review the native record. This feed cannot close tasks or grant approval.'])body.append(el('p','break',line||''));
+    item.append(body);host.append(item);
+    if(focused===f.finding_id)summary.focus({preventScroll:true});
+  }
+  if(!visible.length)host.append(el('p','muted',findings.length?'No active findings in the observed selection. Check source coverage below.':'No findings available; this is not proof of no unfinished work.'));
+  const coverage=$('feed-source-list');coverage.replaceChildren();
+  for(const s of sources)coverage.append(el('p','break',`${s.id}: ${s.status||'unknown'} / ${fresh(s)?s.freshness:'stale or unknown'} · observed ${stamp(s.observed_at)} · last success ${stamp(s.last_success_at)}. ${s.reason||''}`));
+  for(const error of asArray(feed.errors))coverage.append(el('p','warning-text',String(error)));
+  if(!sources.length)coverage.append(el('p','muted','Source coverage unknown.'));
+  const activity=$('feed-event-list');activity.replaceChildren();
+  for(const event of asArray(feed.events).filter(selectedRow))activity.append(el('p','break',`${event.category} · ${stamp(event.occurred_at)} · ${event.repo_id} · ${event.id}`));
+  if(!activity.childNodes.length)activity.append(el('p','muted','No events observed in this selection; unavailable sources are not counted as zero activity.'));
+  if(feed.events_limited)activity.append(el('p','muted','Showing at most 200 recent events; report totals use all retained unique events.'));
+  const metrics=$('feed-loc-list');metrics.replaceChildren();
+  for(const row of asArray(feed.loc).filter(selectedRow)){
+    const v=row.values,counts=v?`+${v.added} / −${v.deleted} / net ${v.added-v.deleted}`:'unknown';
+    metrics.append(el('p','break',`${row.measure}${row.branch?' / '+row.branch:''}: ${counts} · ${row.repo_id}. Baseline: ${row.baseline||'unknown'} → target: ${row.target||'unknown'}. Observed ${stamp(row.observed_at)}. Exclusions: ${JSON.stringify(row.exclusions||[])}. ${asArray(row.limitations).join('; ')}`));
+  }
+  if(!metrics.childNodes.length)metrics.append(el('p','muted','LOC baselines unavailable.'));
+  $('feed-export').disabled=!feed.report;
+}
+$('feed-export').addEventListener('click',()=>{
+  const feed=data.work_feed||{},report=feed.report||{};
+  const text=['CommitandSee read-only audit',`Report: ${report.id||'unknown'} / revision ${report.revision||'unknown'}`,`Evaluated: ${feed.generated_at||'unknown'}`,`Window: [${report.window_start}, ${report.window_end})`,
+    'Native task and approval authority unchanged. Full configured scope; dashboard filters do not alter this export.',JSON.stringify(feed,null,2)].join('\n');
+  const url=URL.createObjectURL(new Blob([text],{type:'text/plain'})),a=el('a');a.href=url;a.download='commitandsee-work-audit.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
 function render(){
   const scope=selectionScopeKey();
   if(scope!==selectionScope){resetSelection(true);selectionScope=scope;}
   const repos=selected(),floor=dateFloor(repos),days=aggregate(repos,floor),ready=repos.filter(historyReady).length,partial=repos.some(historyPartial);$('page-title').textContent=data.title||'Git activity dashboard';$('demo-banner').hidden=!data.demo;$('selection-note').textContent=repos.length+' repositor'+(repos.length===1?'y':'ies')+' selected · '+(days.length?dayLabel(days[0].date)+' – '+dayLabel(days.at(-1).date,true):'History unavailable');$('timezone-note').textContent='Commit dates: '+(data.timezone||'UTC')+' · Current work: latest snapshot';renderMetrics(repos,days);configureChartDate(days);renderSelection();
+  renderFeed(repos);
   if(pointRepos.some(old=>!repos.some(r=>r.id===old.id&&r.head===old.head&&r.history&&r.github_generation===old.github_generation)))closePoint();
   for(const [type,id,tableId] of [['line','commits-chart','daily-data'],['bar','frequency-chart','weekly-data']]){
     const interval=intervalFor(type), rows=chartRows(repos,days,interval), panel=$(id).closest('article');

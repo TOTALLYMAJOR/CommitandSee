@@ -5,6 +5,13 @@ the ZIP and open `CommitandSee.exe`; they still need Git for Windows. The launch
 uses `%LOCALAPPDATA%\CommitandSee`, starts on an available loopback port, checks HTTP
 readiness, and then opens the default browser. It leaves the source CLI unchanged.
 
+Loopback-only access remains the default. `CommitandSee.exe --lan` is an explicit
+trusted-network mode: it binds the server to all IPv4 interfaces, advertises only
+detected RFC 1918 addresses, and requires a newly generated HTTP Basic username/key
+on every request. The key is printed in the console and is not persisted. This mode
+does not encrypt traffic; do not expose it to the internet or public Wi-Fi. A VPN or
+an authenticated HTTPS reverse proxy is required outside a trusted private network.
+
 The current recipe builds **0.5.0-rc.2**, adding local change and saved-version
 inspections, automatic selection updates, bulk GitHub repository selection, and
 an embedded CommitandSee icon for the executable and Windows taskbar.

@@ -101,14 +101,14 @@ class Scan:
         self.bytes += count
         self.check()
 
-    def run(self, *args, allow=(0,), limit=2 * 1024 * 1024, path=None):
+    def run(self, *args, allow=(0,), limit=2 * 1024 * 1024, path=None, input_data=None):
         self.check()
         self.commands += 1
         prefix = self.git.prefix
         if path is not None:
             prefix = prefix[:-1] + [str(path)]
         try:
-            code, out, _ = _run(prefix + list(args), limit=min(limit, MAX_BYTES-self.bytes),
+            code, out, _ = _run(prefix + list(args), input_data=input_data, limit=min(limit, MAX_BYTES-self.bytes),
                                timeout=max(.05, MAX_SECONDS-(time.monotonic()-self.started)),
                                environment=self.environment, cancel_check=self.cancel_check)
         except GitError:
@@ -334,6 +334,53 @@ def _read_regular(root, name, limit):
 
 def _public(item):
     return {key: item[key] for key in ('id', 'label', 'kind', 'oid') if key in item}
+
+
+def history_graph(path, common_dir, *, cancel_check=None):
+    """Bounded local history. Task counts describe the HEAD tree only."""
+    from native_backlogs import discover
+    scan = Scan(path, cancel_check)
+    if Path(os.fsdecode(scan.identity)).resolve() != Path(common_dir).resolve():
+        raise InsightError('stale_scan', 'Repository identity changed. Refresh first.', 409)
+
+    def current():
+        return scan.run('rev-parse', '--verify', '--quiet', 'HEAD', allow=(0, 1)).strip().decode('ascii')
+
+    head = current()
+    refs = {}
+    listing = scan.run('for-each-ref', '--format=%(objectname) %(*objectname) %(refname)',
+                       'refs/heads', 'refs/remotes', 'refs/tags')
+    for line in listing.decode('utf8', 'replace').split('\n'):
+        if line:
+            oid, peeled, ref = line.split(' ', 2)
+            refs.setdefault(peeled or oid, []).append(ref[5:])
+    rows = []
+    if head or refs:
+        raw = scan.run('log', '--topo-order', '--no-color', '--no-notes', '--no-patch',
+                       '--format=%H%x00%P%x00%ct%x00%an%x00%s', '-n', '201',
+                       '--branches', '--tags', '--remotes', *([head] if head else []), '--')
+        for record in raw.rstrip(b'\n').split(b'\n') if raw else ():
+            fields = record.decode('utf8', 'replace').split('\0', 4)
+            if len(fields) != 5 or not fields[2].isdigit():
+                raise InsightError('invalid_history', 'Invalid commit metadata.', 422)
+            oid, parents, timestamp, author, subject = fields
+            rows.append(dict(oid=oid, parents=parents.split(), time=int(timestamp),
+                             author=author[:160], subject=subject[:600], refs=refs.get(oid, [])))
+    evidence = None
+    if head:
+        try:
+            tasks, reason = discover(scan, head)
+            if tasks and not reason:
+                evidence = {'source': 'WALE task store' if tasks[0][1]['path'].startswith('.dev/tasks/')
+                            else 'Repository backlog', 'total': len(tasks),
+                            'blocked': sum(t['state'] == 'blocked' for _, t in tasks),
+                            'active': sum(t['state'] == 'active' for _, t in tasks)}
+        except InsightError:
+            scan.check()
+    if head != current():
+        raise InsightError('stale_scan', 'HEAD changed. Reload history.', 409)
+    return dict(head=head, rows=rows[:200], limited=len(rows)>200, evidence=evidence,
+                shallow=scan.run('rev-parse', '--is-shallow-repository').strip() == b'true')
 
 
 def options(path, *, cancel_check=None):

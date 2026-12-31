@@ -118,6 +118,9 @@ def collect_public(item, cache_root, config):
         history.update(collected_at=now.isoformat(), cached=False)
         result.update(head=head, ref=branch, history=history, status='partial' if shallow or history['truncated'] else 'ok')
         result['source_status']['history'] = 'partial' if result['status'] == 'partial' else 'ok'
+        if config.get("work_feed", {}).get("enabled") and config["work_feed"].get("discover_tasks", True):
+            from native_backlogs import discover
+            result["_backlog"] = discover(git, head)
         if shallow:
             result['warnings'].append('Public cache is limited to 2,000 commit depth; earlier history and boundary LOC are incomplete.')
     except (ValueError, OSError, GitError) as exc:

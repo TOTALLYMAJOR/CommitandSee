@@ -7,6 +7,13 @@
   "max_commits": 20000,
   "stale_days": 14,
   "exclude_globs": [],
+  "work_feed": {
+    "enabled": true,
+    "github": true,
+    "discover_tasks": true,
+    "task_sources": [],
+    "thresholds": {"worktree": 86400, "branch": 259200, "pr": 604800, "task": 604800}
+  },
   "repositories": [
     {
       "name": "Wale",

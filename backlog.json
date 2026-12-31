@@ -1,0 +1,186 @@
+{
+  "tasks": [
+    {
+      "id": "CAS-01",
+      "evidence": "Local browser on b4f3a63d6012 with working edits. 29 commits and both parent links verified. Desktop and mobile captures in output/commit-history*.png. Owner acceptance pending.",
+      "title": "Canvas + HTML history graph",
+      "status": "paused",
+      "depends_on": [],
+      "acceptance": "Trace both parents of 2640158 and preserve branch lanes."
+    },
+    {
+      "id": "CAS-02",
+      "title": "Inspect and search history",
+      "status": "paused",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Show author initials, names, age, hash, tags, local and cached remote refs, parent details and filters. Verify advanced filters and keyboard navigation across matches."
+    },
+    {
+      "id": "CAS-03",
+      "title": "Working changes",
+      "status": "paused",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Separate observed checkout changes from commits. Preserve unknowns. Include staged, unstaged and untracked counts with observed time."
+    },
+    {
+      "id": "CAS-04",
+      "evidence": "WALE checkout 8648834dc6, live local endpoint in a temporary dashboard session. 47 tasks, 3 active, 0 blocked. Keyboard selection verified. No agent or release authority inferred.",
+      "title": "WALE Platform task evidence",
+      "status": "paused",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Read declared devctl v2 task-store at HEAD. Separate tasks from attribution and approval."
+    },
+    {
+      "id": "CAS-05",
+      "title": "Inactive branches",
+      "status": "open",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Surface dates and possibly forgotten work without inferring abandonment."
+    },
+    {
+      "id": "CAS-06",
+      "title": "Agent activity",
+      "status": "open",
+      "depends_on": [
+        "CAS-04"
+      ],
+      "acceptance": "Verify WALE events against repository and full revision. Reject mismatches."
+    },
+    {
+      "id": "CAS-07",
+      "title": "Release readiness",
+      "status": "open",
+      "depends_on": [
+        "CAS-04"
+      ],
+      "acceptance": "Show scoped WALE checks and outstanding gates. Never infer approval."
+    },
+    {
+      "id": "CAS-08",
+      "title": "Cross-repository visibility",
+      "status": "open",
+      "depends_on": [
+        "CAS-04"
+      ],
+      "acceptance": "Compare concurrent work across registered projects with independent coverage."
+    },
+    {
+      "id": "CAS-09",
+      "title": "Change distribution",
+      "status": "open",
+      "depends_on": [
+        "CAS-02"
+      ],
+      "acceptance": "Accessible additions and deletions. Distinguish merges, binary and unknown counts."
+    },
+    {
+      "id": "CAS-10",
+      "title": "Dense histories and accessibility",
+      "status": "open",
+      "depends_on": [
+        "CAS-02"
+      ],
+      "acceptance": "Verify bounded loading, continuity, keyboard, mobile, high DPI and no Canvas."
+    },
+    {
+      "id": "CAS-11",
+      "evidence": "CONTRIBUTING.md observer rules. test_local_insights.py checks unchanged bytes and committed evidence. test_local_insights_api.py rejects arbitrary paths and wrong origins. Registry enrollment, privacy review and accessibility qualification remain open.",
+      "title": "CommitandSee Domain Laws",
+      "status": "paused",
+      "depends_on": [],
+      "acceptance": "Map observer, privacy, evidence and accessibility rules to checks. Obtain owner-reviewed checkout enrollment."
+    },
+    {
+      "id": "CAS-12",
+      "evidence": "11 focused Python checks and the graph browser regression passed locally. The broader run had 2 scan budget errors and 2 skips. Both errors passed in isolation. Full qualification remains open.",
+      "title": "Delivery qualification",
+      "status": "open",
+      "depends_on": [
+        "CAS-03",
+        "CAS-05",
+        "CAS-06",
+        "CAS-07",
+        "CAS-08",
+        "CAS-09",
+        "CAS-10",
+        "CAS-11",
+        "CAS-13",
+        "CAS-14",
+        "CAS-15",
+        "CAS-16",
+        "CAS-17",
+        "CAS-18"
+      ],
+      "acceptance": "Verify Python, browser, package, real WALE evidence and owner visual acceptance. Reconcile pre-existing changes, regenerate demo and shipping checksums, rerun complete suites, validate Windows distribution, record visual acceptance, then request separate publication authority."
+    },
+    {
+      "id": "CAS-13",
+      "title": "Load history automatically",
+      "status": "open",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Load on single-repository selection, cancel superseded requests and keep manual refresh. Never load a different checkout."
+    },
+    {
+      "id": "CAS-14",
+      "title": "Make Commit History easy to find",
+      "status": "open",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Provide a prominent keyboard-accessible entry point from the dashboard while preserving Attention Queue and inline inspection."
+    },
+    {
+      "id": "CAS-15",
+      "title": "Show native backlog and progress in the dashboard",
+      "status": "open",
+      "depends_on": [
+        "CAS-04"
+      ],
+      "acceptance": "Show IDs, status, dependencies and evidence from the selected committed revision. Distinguish unavailable, paused, completed and accepted work."
+    },
+    {
+      "id": "CAS-16",
+      "title": "One-click local preview",
+      "status": "open",
+      "depends_on": [
+        "CAS-01"
+      ],
+      "acceptance": "Start on loopback, open the graph, handle an occupied port and provide a safe stop action. Keep state outside monitored worktrees."
+    },
+    {
+      "id": "CAS-17",
+      "title": "Resolve slow and partial scans",
+      "status": "open",
+      "depends_on": [],
+      "acceptance": "Reproduce the 35-worktree WALE startup delay. Measure time to usable history, expose partial reasons, preserve time and output bounds and distinguish unknown from clean."
+    },
+    {
+      "id": "CAS-18",
+      "title": "Navigate from a commit to WALE evidence",
+      "status": "open",
+      "depends_on": [
+        "CAS-04"
+      ],
+      "acceptance": "Open matching tasks, agent records and checks using repository identity and full revision. Explain absent or stale matches. Never imply approval."
+    }
+  ],
+  "pause": {
+    "date": "2026-12-31",
+    "base": "b4f3a63d60121f255be7accc3e2ef02a218a7d6a",
+    "resume_first": [
+      "CAS-17",
+      "CAS-11"
+    ],
+    "scope": "Local checkpoint only. No publication or acceptance. Preserve Canvas + HTML and read-only observation."
+  }
+}

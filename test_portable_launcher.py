@@ -94,20 +94,24 @@ class PortableLauncherTests(unittest.TestCase):
             self.assertEqual(os.environ['PATH'].split(os.pathsep)[0],
                              str(Path('/fixture/git/cmd/git.exe').resolve().parent))
 
-    def session(self, *, no_browser=False, ready_error=None):
+    def session(self, *, no_browser=False, ready_error=None, lan=False):
         order = []
         state = MagicMock()
         server = MagicMock()
         server.server_address = ('127.0.0.1', 54321)
         stopped = threading.Event()
         stopped.set()
-        def ready(url):
+        def ready(url, *, access_key=None):
             order.append('ready')
+            if lan:
+                self.assertEqual(access_key, 'test-access-key')
+            else:
+                self.assertIsNone(access_key)
             if ready_error:
                 raise ready_error
         with patch.object(launcher.app, 'DashboardCollector'), \
                 patch.object(launcher.app, 'LiveState', return_value=state), \
-                patch.object(launcher.app, 'make_handler'), \
+                patch.object(launcher.app, 'make_handler') as make_handler, \
                 patch.object(launcher, 'ThreadingHTTPServer', return_value=server) as create, \
                 patch.object(launcher.threading, 'Thread'), \
                 patch.object(launcher, 'wait_until_ready', side_effect=ready), \
@@ -116,12 +120,18 @@ class PortableLauncherTests(unittest.TestCase):
             if ready_error:
                 with self.assertRaises(type(ready_error)):
                     launcher.serve({}, Path('/settings/config.json'), Path('/settings/state.json'),
-                                   open_browser=not no_browser, stop_event=stopped)
+                                   open_browser=not no_browser, stop_event=stopped, lan=lan,
+                                   access_key='test-access-key' if lan else None,
+                                   lan_addresses=['192.168.1.25'] if lan else None)
             else:
                 launcher.serve({}, Path('/settings/config.json'), Path('/settings/state.json'),
-                               open_browser=not no_browser, stop_event=stopped)
+                               open_browser=not no_browser, stop_event=stopped, lan=lan,
+                               access_key='test-access-key' if lan else None,
+                               lan_addresses=['192.168.1.25'] if lan else None)
         create.assert_called_once()
-        self.assertEqual(create.call_args.args[0], ('127.0.0.1', 0))
+        self.assertEqual(create.call_args.args[0], ('0.0.0.0' if lan else '127.0.0.1', 0))
+        self.assertEqual(make_handler.call_args.kwargs.get('access_key'),
+                         'test-access-key' if lan else None)
         server.shutdown.assert_called_once()
         server.server_close.assert_called_once()
         state.stop.set.assert_called_once()
@@ -139,6 +149,11 @@ class PortableLauncherTests(unittest.TestCase):
         self.assertEqual(order, ['ready'])
         state.worker.start.assert_called_once()
         browser.assert_not_called()
+
+    def test_lan_mode_binds_all_interfaces_and_secures_readiness(self):
+        order, state, _ = self.session(no_browser=True, lan=True)
+        self.assertEqual(order, ['ready'])
+        state.worker.start.assert_called_once()
 
     def test_failed_readiness_never_opens_browser_or_starts_collection(self):
         _, state, browser = self.session(ready_error=TimeoutError('Not ready'))
@@ -195,6 +210,17 @@ class PortableLauncherTests(unittest.TestCase):
                 self.assertEqual(launcher.main(['--no-browser', '--config', str(config), '--state', str(state)]), 0)
             self.assertEqual(serve.call_args.args[1:3], (config.resolve(), state.resolve()))
             self.assertFalse(serve.call_args.kwargs['open_browser'])
+
+    def test_main_forwards_lan_option(self):
+        with tempfile.TemporaryDirectory() as folder:
+            config = Path(folder) / 'custom.json'
+            state = Path(folder) / 'history.json'
+            with patch.object(launcher, 'ensure_git', return_value='2.56.0'), \
+                    patch.object(launcher, 'serve') as serve, \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(launcher.main(['--no-browser', '--lan', '--config', str(config),
+                                                '--state', str(state)]), 0)
+            self.assertTrue(serve.call_args.kwargs['lan'])
 
 
 if __name__ == '__main__':

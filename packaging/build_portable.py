@@ -19,6 +19,7 @@ VERSION = '0.5.0-rc.2'
 INPUTS = (
     'portable_launcher.py', 'git_dashboard.py', 'git_metrics.py', 'windows_job.py',
     'local_insights.py',
+    'work_feed.py', 'work_feed_sources.py', 'native_backlogs.py',
     'public_repositories.py', 'repository_registry.py', 'dashboard.html', 'demo.html',
     'github_auth.py', 'authenticated_repositories.py', 'github_app_defaults.json',
     'docs/GITHUB-APP-SETUP.md',

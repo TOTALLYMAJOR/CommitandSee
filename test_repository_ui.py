@@ -108,4 +108,56 @@ class RepositoryUITests(unittest.TestCase):
         self.assertEqual(post(body, origin)[0], 201)
         self.assertEqual(post(body, origin)[0], 409)
 
+    def test_lan_http_requires_key_allowed_host_and_same_origin(self):
+        key = 'test-only-access-key'
+        allowed = {'127.0.0.1', 'localhost', '192.168.1.25'}
+        server = ThreadingHTTPServer(('127.0.0.1', 0), app.make_handler(
+            self.state, allowed_hosts=allowed, access_key=key))
+        worker = threading.Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+        authorization = app.basic_authorization(key)
+
+        def request(method='GET', path='/api/snapshot', body=None, headers=None):
+            connection = HTTPConnection('127.0.0.1', server.server_port, timeout=5)
+            connection.request(method, path, body=body, headers=headers or {})
+            response = connection.getresponse()
+            result = response.status, dict(response.getheaders()), response.read()
+            connection.close()
+            return result
+
+        status, headers, _ = request(headers={'Host': f'192.168.1.25:{server.server_port}'})
+        self.assertEqual(status, 401)
+        self.assertIn('Basic realm=', headers['WWW-Authenticate'])
+        wrong = app.basic_authorization('wrong-key')
+        self.assertEqual(request(headers={
+            'Host': f'192.168.1.25:{server.server_port}', 'Authorization': wrong})[0], 401)
+        self.assertEqual(request(headers={
+            'Host': f'attacker.example:{server.server_port}', 'Authorization': authorization})[0], 403)
+        self.assertEqual(request(headers={
+            'Host': f'192.168.1.25:{server.server_port}', 'Authorization': authorization})[0], 200)
+
+        body = json.dumps({'path': str(self.repo)})
+        common = {'Host': f'192.168.1.25:{server.server_port}', 'Authorization': authorization,
+                  'Content-Type': 'application/json'}
+        self.assertEqual(request('POST', '/api/repositories', body, {
+            **common, 'Origin': 'http://attacker.example'})[0], 403)
+        self.assertEqual(request('POST', '/api/repositories', body, {
+            **common, 'Origin': f'http://192.168.1.25:{server.server_port}'})[0], 201)
+
+    def test_server_access_preserves_loopback_default_and_configures_lan(self):
+        local = app.server_access()
+        self.assertEqual(local['bind_host'], '127.0.0.1')
+        self.assertIsNone(local['access_key'])
+        lan = app.server_access(lan=True, access_key='fixed-key',
+                                addresses=['192.168.1.25'])
+        self.assertEqual(lan['bind_host'], '0.0.0.0')
+        self.assertEqual(lan['access_key'], 'fixed-key')
+        self.assertEqual(lan['lan_addresses'], ('192.168.1.25',))
+        self.assertTrue({'127.0.0.1', 'localhost', '192.168.1.25'}
+                        <= set(lan['allowed_hosts']))
+        with self.assertRaises(ValueError):
+            app.server_access(lan=True, addresses=['203.0.113.10'])
+
 if __name__ == '__main__': unittest.main()

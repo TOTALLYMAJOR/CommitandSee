@@ -643,3 +643,94 @@ publisher behavior, and graceful Ctrl+Break shutdown. Python was absent from the
 child PATH; repository and extracted-bundle bytes remained unchanged. This did not
 test a clean Windows installation, SmartScreen reputation, signing, actual browser
 launch, native GitHub authorization/private access, or broad accessibility.
+
+## Work feed verification — 2026-12-10
+
+Working-tree validation on `main`, based on
+`b4f3a63d60121f255be7accc3e2ef02a218a7d6a`; pre-existing changes were preserved.
+This is source validation, not a new portable release or deployment.
+
+The final native Windows `python -B -m unittest -v` run completed 213 tests
+in 360.307 seconds: zero failures/errors and nine platform skips. `TEMP` and
+`TMP` used the full `C:/Users/Administrator/AppData/Local/Temp` path to avoid
+Windows short-path alias comparisons. Earlier sandbox/short-path runs did not
+pass and are not counted as successful verification. The final run includes
+the feed's real-Git source-preservation, LOC and persistence tests.
+
+The installed Windows Chrome run of `node --test --test-concurrency=1
+test_dashboard_browser.cjs test_github_browser.cjs test_local_insights_browser.cjs
+test_work_feed_browser.cjs` completed 62 tests: 60 passed, zero failed, two optional
+accessibility checks skipped. The live disposable-repository journey exercised
+polling without duplicated counts, one content transition, mapped native tasks,
+unknown sources, evidence expansion, audit download, keyboard interaction and
+mobile overflow. Desktop/mobile captures were inspected. The final text-audit
+enrichment also passed all 16 `test_work_feed.AccountingTests` tests.
+
+Provider fixtures cover GitHub read adapters and failure handling; live private
+GitHub permissions and the owner's task mappings remain unverified. Unconfigured
+sources remain unknown. Graph coverage stayed `metadata_changed` after a bounded
+refresh, so implementation evidence used the authorized direct-source fallback;
+no exhaustive graph-impact claim is made.
+
+### Native-source continuation
+
+Started the updated source dashboard with the existing saved registry: 85 sources,
+including one local Wale checkout. The first live feed produced 24 findings with
+partial coverage. The local Git source was observed successfully; 84 GitHub sources
+required authentication in the new application session. Native local task mappings
+were absent and remained unknown. No native tasks or approvals were changed.
+
+This run exposed a Unicode journal hashing mismatch: schema-3 records hash sorted,
+compact UTF-8 JSON without ASCII escaping. The Unicode regression failed before
+the one-line serialization fix and passed afterward with all 16 accounting tests.
+An independent bounded check matched the first 10,000 real record hashes; the
+actual reader then verified its first 8,389,610-byte batch, reporting partial
+catch-up rather than a false integrity failure. The journal was not rewritten.
+The dashboard was restarted with this fix. The earlier full-suite result predates
+this small fix; the affected accounting tests were rerun afterward.
+
+The direct native reader also matched the running dashboard's collected repository
+identities, returning 386 journal evidence records in that first partial batch.
+However, the last HTTP snapshot still reported a journal integrity failure after
+restart. End-to-end journal recovery therefore remains unverified; the direct
+reader success is not promoted to dashboard integration success. Subsequent
+integrity failures now include a byte offset, and parser failures an exception
+type, without exposing journal content.
+
+### Recovery follow-up
+
+Audit preflight returned exit 0 and subsequent edits passed the normal hook. No
+audit control was disabled or rewritten; the earlier errno-36 failure was not
+reproduced in this continuation. Disk inspection confirmed that the previously
+blocked unresolved-path cursor update was present. A regression now forces path
+resolution failure, saves the cursor, and verifies that the next batch remains
+partial. All 16 accounting tests passed.
+
+Live collection exposed a lone Unicode surrogate. The reader now matches the
+writer's exact UTF-8 `backslashreplace` encoding; the regression includes Unicode
+and a lone surrogate. The actual persisted journal cursor advanced in a read-only
+probe from byte 58,744,856 to 67,134,766 without a hash or encoding failure.
+Superseded verification collectors were stopped by verified process identity;
+the original dashboard was preserved.
+
+The final live HTTP snapshot on the fresh verification port returned report
+revision 59 with 7,262 journal evidence records and partial catch-up coverage,
+not a hash/encoding failure. This verifies resumed ingestion, not completion of
+the full journal backlog. GitHub authentication and native task mapping remain
+unresolved. The final manifest verified all 66 entries; `git diff --check` passed.
+
+## Read-only backlog discovery on Windows
+
+The local feed discovered 46 committed tasks at Design Intelligence revision
+`d0872b1098eed487d473d58496e9ae86cc6622dc` without a manual mapping.
+The 29 staged and 3 active tasks lacked qualifying activity dates, so their
+inactivity remained unknown. The 14 completed tasks were exempt. Report
+revisions 1 through 4 retained the same totals of 204 commits, 29 PR activities
+and one working-tree change. An intermittent event warning indicated that
+an event lacked a usable timestamp or repository scope and was excluded.
+All 92 GitHub connections required authorization during this check. Remote
+discovery was exercised with fixtures only.
+
+Across focused Python checks, 62 passed and one platform check was skipped.
+The authenticated discovery test passed separately within that count. The Chrome work-feed test
+passed for evidence expansion, refresh, accounting and mobile layout.

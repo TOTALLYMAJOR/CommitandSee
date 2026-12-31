@@ -1,5 +1,42 @@
 # Live dashboard UI direction
 
+## Local commit history · 30 December 2026
+
+The owner selected the supplied Git history screenshot's visual style and
+Canvas + HTML. Keep the Attention Queue and inline inspection. Use a charcoal
+surface, 37px rows, colored branch paths, outlined refs and compact metadata.
+Draw only ancestry on canvas. HTML buttons retain subject, author, hash,
+selection and parent details. Search moves through matches without hiding
+intervening ancestry. Narrow screens prioritize the subject and hash.
+Use local initials and browser fonts. No copied assets or external requests.
+
+In live mode choose a registered local repository and load its snapshot.
+Compare merge 2640158 to Git parents e67c98d and d5e4802. Show at most 200
+commits, identify partial history and cached refs, and distinguish the latest
+worktree observation from this on-demand read. Read declared WALE task-store
+counts at HEAD only. These counts cannot attest to agents, checks or releases.
+Keep this data out of exports. See CAS-01 through CAS-12 in backlog.json.
+Visual acceptance and release qualification remain open.
+
+## Attention Queue local concept — November 17, 2026
+
+The owner requested a local preview after selecting the Attention Queue direction
+and the existing Python plus native HTML/JavaScript stack. The isolated preview
+is at `previews/attention-preview.html`, generated from the current dashboard
+template and synthetic demo data. Scope filters precede an attention and coverage
+summary, then the review queue. Analytics is collapsed initially. Existing inline
+inspection remains available; the offered desktop side-panel alternative remains
+unselected. No production collector or application template is changed by this
+preview. No packages, accounts, or external assets are added.
+
+First observable proof: native Chromium rendered the local file at 1440x1000 and
+390x844 without document overflow. Mixed, clean, and unavailable sample states,
+Analytics expansion, and explicitly illustrative file diffs were exercised.
+This is implemented prototype evidence, not owner visual acceptance or a live
+repository feature. Watchers, metadata classification, and churn filtering are
+not implemented by this composition preview. Runtime and battery costs remain
+unmeasured. Rebuild and validation details are in `previews/README.md`.
+
 Owner selected November 5, 2026: the supplied black/navy glass dashboard,
 emerald and indigo accents, six metrics, paired charts, repository table, review
 tabs, and animated topographic background. The follow-up technology choice was
@@ -233,3 +270,18 @@ variants, complete visual acceptance, and release acceptance are not established
 by the single live flow. The owner's acknowledgement resolved the reported
 private repository issue; it was not full release acceptance. The older
 v0.2.0-rc.1 binary does not contain this feature.
+
+## Work feed implementation proof — 2026-12-10
+
+The approved Attention Queue direction is extended within the existing Python
+standard-library server and HTML/JavaScript interface. Findings precede collapsed
+analytics; native status, inactivity thresholds, source freshness, evidence and
+LOC baselines are expandable. No new visual direction or framework is introduced.
+
+An isolated live Git/task fixture passed the browser journey for repeated polling,
+one content edit, evidence expansion, native task reconciliation, audit download,
+keyboard access and narrow-screen overflow. The complete browser run recorded
+60 passes, zero failures and two optional accessibility skips. Desktop and mobile
+captures were inspected at `output/playwright/work-feed-desktop.png` and
+`output/playwright/work-feed-mobile.png`. These establish tested fixture behavior,
+not owner visual acceptance, live private GitHub access or deployment.

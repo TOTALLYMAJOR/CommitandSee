@@ -12,7 +12,7 @@ import threading
 import time
 from http.server import ThreadingHTTPServer
 from urllib.error import URLError
-from urllib.request import ProxyHandler, build_opener
+from urllib.request import ProxyHandler, Request, build_opener
 import webbrowser
 
 import git_dashboard as app
@@ -89,13 +89,16 @@ def ensure_git():
     return version
 
 
-def wait_until_ready(url, timeout=10):
+def wait_until_ready(url, timeout=10, access_key=None):
     # Do not send loopback readiness checks through an inherited network proxy.
     opener = build_opener(ProxyHandler({}))
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         try:
-            with opener.open(url + "/api/snapshot", timeout=min(1, max(0.05, deadline - time.monotonic()))) as response:
+            request = Request(url + "/api/snapshot")
+            if access_key is not None:
+                request.add_header("Authorization", app.basic_authorization(access_key))
+            with opener.open(request, timeout=min(1, max(0.05, deadline - time.monotonic()))) as response:
                 if response.status == 200:
                     response.read(1)
                     return
@@ -105,21 +108,30 @@ def wait_until_ready(url, timeout=10):
     raise TimeoutError("The local dashboard did not become ready. Close this window and try again.")
 
 
-def serve(config, config_path, state_path, *, port=0, open_browser=True, stop_event=None):
+def serve(config, config_path, state_path, *, port=0, open_browser=True, stop_event=None,
+          lan=False, access_key=None, lan_addresses=None):
     state = app.LiveState(app.DashboardCollector(config, state_path), config_path)
     server = thread = None
     started = worker_started = False
     try:
-        server = ThreadingHTTPServer(("127.0.0.1", port), app.make_handler(state))
+        access = app.server_access(lan=lan, access_key=access_key, addresses=lan_addresses)
+        server = ThreadingHTTPServer((access["bind_host"], port), app.make_handler(
+            state, allowed_hosts=access["allowed_hosts"], access_key=access["access_key"]))
         thread = threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.2},
                                   name="portable-http", daemon=True)
         thread.start()
         started = True
         url = f"http://127.0.0.1:{server.server_address[1]}"
-        wait_until_ready(url)
+        wait_until_ready(url, access_key=access["access_key"])
         state.worker.start()
         worker_started = True
         print(f"Dashboard URL: {url}", flush=True)
+        if lan:
+            print("LAN access uses unencrypted HTTP. Use only on a trusted private network.", flush=True)
+            for address in access["lan_addresses"]:
+                print(f"LAN URL: http://{address}:{server.server_address[1]}", flush=True)
+            print(f"Username: {app.LAN_USERNAME}\nAccess key: {access['access_key']}", flush=True)
+            print("Every browser or API request must use these credentials.", flush=True)
         print("Keep this window open. Press Ctrl+C to stop CommitandSee.", flush=True)
         if open_browser:
             try:
@@ -162,6 +174,8 @@ def main(argv=None):
     parser.add_argument("--state", help="Observation state outside the app folder")
     parser.add_argument("--port", type=int, default=0, help="Loopback port; 0 selects an available port (default)")
     parser.add_argument("--no-browser", action="store_true", help="Print the URL without opening a browser")
+    parser.add_argument("--lan", action="store_true",
+                        help="Allow authenticated access from this computer's private local network")
     args = parser.parse_args(argv)
     try:
         if not 0 <= args.port <= 65535:
@@ -177,7 +191,7 @@ def main(argv=None):
         config = app.read_config(argparse.Namespace(command="serve", config=str(config_path), repo=[], ref=None))
         print(f"CommitandSee | Git {version}", flush=True)
         print(f"Repositories: {config_path}\nObservation state: {state_path}", flush=True)
-        serve(config, config_path, state_path, port=args.port, open_browser=not args.no_browser)
+        serve(config, config_path, state_path, port=args.port, open_browser=not args.no_browser, lan=args.lan)
         return 0
     except (OSError, ValueError, TypeError, RuntimeError, app.GitError) as exc:
         print(f"CommitandSee could not start: {exc}", file=sys.stderr, flush=True)

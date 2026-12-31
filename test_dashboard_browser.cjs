@@ -571,7 +571,7 @@ test('PR groups count shared and ambiguous commits once and preserve unknown loo
 test('mouse drag zooms both charts and refresh preserves the selected range',async t=>{
   const {page}=await fixture(t,{prepare:selectionFixture});
   await page.selectOption('#interval-select','day');
-  const svg=page.locator('#frequency-chart svg'),box=await svg.boundingBox();
+  const svg=page.locator('#frequency-chart svg');await svg.scrollIntoViewIfNeeded();const box=await svg.boundingBox();
   const originX=box.x+box.width*(52+651/4*1.5)/720;
   const endX=box.x+box.width*(52+651/4*2.5)/720;
   const y=box.y+box.height/2;
