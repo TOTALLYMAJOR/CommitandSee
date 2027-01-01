@@ -49,7 +49,9 @@ async function choose(page){await page.selectOption('#insights-repository','loca
 async function scan(page){await choose(page);await page.clock.fastForward(200);await page.locator('#insights-results .insights-file').first().waitFor();}
 
 test('history keeps both merge parents, scopes WALE counts and clears stale rows',async t=>{
-  const {page}=await fixture(t);
+  const {page,data}=await fixture(t,{prepare(data){
+    Object.assign(data.repositories[0],{status:'partial',source_status:{worktrees:'pending'},worktrees:[]});
+  }});
   const head='a'.repeat(40),left='b'.repeat(40),right='c'.repeat(40);
   const row=(oid,parents)=>({oid,parents,author:'Test Owner',time:1700000000,subject:'<b>review</b>',refs:[]});
   await page.route('**/api/history-graph',route=>route.fulfill({json:{
@@ -60,6 +62,14 @@ test('history keeps both merge parents, scopes WALE counts and clears stale rows
   await page.click('#graph-load');
   await page.locator('.graph-row').first().waitFor();
   assert.match(await page.textContent('#graph-status'),/WALE task store @ aaaaaaa.*2 active.*1 blocked/);
+  assert.match(await page.textContent('#graph-status'),/Working tree · unknown.*worktrees pending/);
+  const repo=data.repositories[0];
+  repo.source_status.worktrees='ok';
+  repo.worktrees=[{path:repo.path,status:'ok',dirty:true,files:[]}];
+  await page.clock.fastForward(61000);
+  await page.waitForFunction(()=>document.querySelector('#graph-status').textContent.includes('changes observed'));
+  assert.doesNotMatch(await page.textContent('#graph-status'),/worktrees pending/);
+  assert.equal(await page.locator('.graph-row').count(),3);
   assert.equal(await page.locator('#graph-list b').count(),0);
   await page.fill('#graph-search',head);
   await page.press('#graph-search','Enter');
@@ -69,6 +79,28 @@ test('history keeps both merge parents, scopes WALE counts and clears stale rows
   await page.selectOption('#graph-repo','local-1');
   assert.equal(await page.locator('.graph-row').count(),0);
   assert.doesNotMatch(await page.textContent('#history-graph'),/aaaaaaa/);
+});
+
+test('narrow keyboard history retains merge parents without Canvas',async t=>{
+  const {page}=await fixture(t);
+  await page.setViewportSize({width:390,height:844});
+  await page.locator('#graph-lines').evaluate(canvas=>{canvas.getContext=()=>null;});
+  const head='d'.repeat(40),parents=['e'.repeat(40),'f'.repeat(40)];
+  await page.route('**/api/history-graph',route=>route.fulfill({json:{
+    head,rows:[{oid:head,parents,author:'Developer',subject:'Merge topic',time:1700000000,refs:['heads/main']}]
+  }}));
+  await page.selectOption('#graph-repo','local-0');
+  await page.press('#graph-load','Enter');
+  await page.locator('.graph-row').first().waitFor();
+  assert.match(await page.textContent('#graph-status'),/Text view/);
+  await page.press('#graph-search','Tab');
+  await page.keyboard.press('Tab');
+  if(await page.locator('#graph-scroll').evaluate(e=>e===document.activeElement))await page.keyboard.press('Tab');
+  assert.ok(await page.locator('.graph-row').evaluate(e=>e===document.activeElement));
+  await page.keyboard.press('Enter');
+  const detail=await page.textContent('#graph-detail');
+  assert.ok(parents.every(id=>detail.includes(id)));
+  assert.ok(await page.locator('#graph-scroll').evaluate(e=>e.scrollWidth<=e.clientWidth));
 });
 
 test('mixed local insights display evidence, scope and exact saved-version limits',async t=>{
@@ -141,8 +173,13 @@ test('busy previous inspection retries choices and stops retrying when selection
 
 test('rapid target changes debounce to the latest comparison',async t=>{
   const {page,calls}=await fixture(t);await scan(page);
+  // Browser automation can take longer than the debounce window on a busy host.
+  await page.clock.pauseAt(new Date(await page.evaluate(()=>Date.now())+10000));
   await page.selectOption('#insights-target','refs/remotes/origin/main');
+  await page.clock.runFor(100);
   await page.selectOption('#insights-target','refs/heads/main');
+  await page.clock.runFor(199);
+  assert.equal(calls.length,2);
   await page.clock.fastForward(200);await page.locator('#insights-results .insights-file').first().waitFor();
   assert.equal(calls.length,3);assert.equal(calls.at(-1).body.target,'refs/heads/main');
 });

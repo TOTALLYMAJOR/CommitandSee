@@ -673,7 +673,7 @@ def _stashes(git: _Git) -> list[dict]:
 
 def collect_repository(path, *, name=None, ref="HEAD", days=180,
                        timezone="America/Chicago", max_commits=20000,
-                       stale_days=14, exclude_globs=None, include_history=True) -> dict:
+                       stale_days=14, exclude_globs=None, include_history=True, identity_only=False) -> dict:
     """Collect one clone and its registered worktrees without fetching or writing.
 
     `include_history=False` lets the caller cache history by HEAD, settings and
@@ -731,6 +731,10 @@ def collect_repository(path, *, name=None, ref="HEAD", days=180,
                 valid_ref = False
                 result["errors"].append(f"history ref: {exc}")
         result["head"] = head
+        if identity_only:
+            result["status"] = "partial"
+            result["source_status"] = dict.fromkeys(result["source_status"], "pending")
+            return result
         if include_history and valid_ref:
             try:
                 result["history"] = _history(git, ref=ref, head=head, days=days, zone=zone,

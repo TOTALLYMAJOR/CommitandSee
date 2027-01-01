@@ -70,7 +70,7 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
 .graph-row .tag{color:#73eaa7}.graph-row .remote{color:#aabaff}
 .graph-row .author{border-radius:50%;background:#373e46;color:#fff;font:bold 11px/24px system-ui;width:24px;text-align:center}
 .graph-row time,.graph-row code{font:12px monospace;color:#bac5cf;width:8ch;text-align:right;background:transparent}
-@media(max-width:650px){#history-graph .graph-row{gap:5px;font-size:13px}.graph-row time,.graph-row .author{display:none}}
+@media(max-width:650px){#history-graph .graph-row{gap:5px;font-size:13px;min-width:calc(var(--gutter) + 170px)}.graph-row time,.graph-row .author{display:none}}
 </style>
 </head>
 <body>
@@ -770,12 +770,26 @@ function clearGraph(){
   const repo=graphRepo();graphIdentity=insightIdentity(repo);$('graph-load').disabled=!repo;
   $('graph-status').textContent=repo?'Load local branches, cached remotes and tags.':'Choose a local checkout to view its history.';
 }
+function graphCoverage(repo){
+  const parts=['history','worktrees','branches','stashes'];
+  const pending=parts.filter(k=>sourceState(repo,k)==='pending');
+  const label=k=>k==='history'?'analytics':k;
+  if(pending.length)return 'Scan in progress · '+pending.map(label).join(', ')+' pending';
+  const gaps=parts.filter(k=>sourceState(repo,k)!=='ok');
+  return gaps.length?'Limited coverage · '+gaps.map(k=>label(k)+' '+sourceState(repo,k)).join(', '):'';
+}
+function graphObservation(repo){
+  const tree=sourceReadable(repo,'worktrees')&&asArray(repo.worktrees).find(t=>t.path===repo.path&&t.status==='ok');
+  const working=tree?.dirty===false?'clean':tree?.dirty===true?'changes observed':'unknown';
+  return ['Working tree · '+working,graphCoverage(repo)].filter(Boolean).join(' / ');
+}
 function syncGraph(){
   const repos=insightRepos(),picker=$('graph-repo');
   $('history-graph').hidden=!repos.length;
   optionList(picker,repos.map(r=>[r.id,r.name||r.path]),'Choose repository');
   if(repos.length===1)picker.value=repos[0].id;
   if(insightIdentity(graphRepo())!==graphIdentity||!graphIdentity)clearGraph();
+  else if($('graph-observation'))$('graph-observation').textContent=graphObservation(graphRepo());
 }
 function selectCommit(index){
   const list=$('graph-list'),row=graphRows[index],detail=$('graph-detail');
@@ -828,7 +842,7 @@ function drawHistory(result){
   const w=width*20+18,h=steps.length*37,d=Math.min(2,window.devicePixelRatio||1);
   if(width>32||!canvas.getContext('2d')){
     list.style.setProperty('--gutter','14px');list.style.setProperty('--row-min','260px');
-    $('graph-status').textContent+=' / Text view · select a commit for parents';return;
+    $('graph-status').append(' / Text view · select a commit for parents');return;
   }
   list.style.setProperty('--gutter',w+'px');list.style.setProperty('--row-min',(w+245)+'px');
   canvas.width=w*d;canvas.height=h*d;canvas.style.width=w+'px';canvas.style.height=h+'px';
@@ -856,11 +870,10 @@ $('graph-load').onclick=async()=>{
   try{
     const result=await insightRequest('/api/history-graph',{repository:repo.id},ctl);
     if(ctl!==graphRequest)return;
-    const tree=asArray(repo.worktrees).find(t=>t.path===repo.path&&t.status==='ok');
-    const working=tree?.dirty===false?'clean':tree?.dirty===true?'changes observed':'unknown';
+    const observation=el('span','',graphObservation(graphRepo()));observation.id='graph-observation';
     const e=result.evidence;
-    status.textContent=['Working tree · '+working,result.rows.length+' commits'+(result.limited?' · limited to 200':'')+(result.shallow?' · shallow':''),
-      'Cached refs',e?e.source+' @ '+result.head.slice(0,7)+' · '+e.active+' active · '+e.blocked+' blocked · '+e.total+' total':'Task evidence unavailable'].join('   /   ');
+    status.replaceChildren(observation,' / ',[result.rows.length+' commits'+(result.limited?' · limited to 200':'')+(result.shallow?' · shallow':''),
+      'Cached refs',e?e.source+' @ '+result.head.slice(0,7)+' · '+e.active+' active · '+e.blocked+' blocked · '+e.total+' total':'Task evidence unavailable'].join('   /   '));
     drawHistory(result);$('graph-search').disabled=$('graph-next').disabled=!graphRows.length;
     $('graph-load').textContent='Refresh history';
   }catch(err){if(ctl===graphRequest){clearGraph();status.textContent=err.message;}}

@@ -27,7 +27,8 @@ class RegistryRegressions(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.root = Path(self.temp.name)
+        # Windows may hand tempfile an 8.3 alias. Registry keys use resolved paths.
+        self.root = Path(self.temp.name).resolve()
         self.repo = self.root / 'repo'
         self.git('init', '-q', self.repo)
         self.path = self.root / 'config.json'

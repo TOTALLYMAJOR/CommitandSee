@@ -2,7 +2,7 @@
   "tasks": [
     {
       "id": "CAS-01",
-      "evidence": "Local browser on b4f3a63d6012 with working edits. 29 commits and both parent links verified. Desktop and mobile captures in output/commit-history*.png. Owner acceptance pending.",
+      "evidence": "Local browser on b4f3a63d6012 with working edits. 29 commits and both parent links verified. Desktop and mobile captures archived in the local 2026-12-31 pause backup. Owner acceptance pending.",
       "title": "Canvas + HTML history graph",
       "status": "paused",
       "depends_on": [],
@@ -92,15 +92,16 @@
     },
     {
       "id": "CAS-11",
-      "evidence": "CONTRIBUTING.md observer rules. test_local_insights.py checks unchanged bytes and committed evidence. test_local_insights_api.py rejects arbitrary paths and wrong origins. Registry enrollment, privacy review and accessibility qualification remain open.",
+      "evidence": "2027-01-01: CONTRIBUTING.md maps native laws to checks. Local read-only, privacy, evidence, keyboard and reduced-motion checks passed. Automated WCAG skipped. The local routing registry has no matching checkout entry. Owner review and formal enrollment remain open. Narrow keyboard navigation reached both parents with Canvas disabled. Both optional axe checks skipped because axe-core was unavailable.",
       "title": "CommitandSee Domain Laws",
-      "status": "paused",
+      "status": "blocked",
       "depends_on": [],
-      "acceptance": "Map observer, privacy, evidence and accessibility rules to checks. Obtain owner-reviewed checkout enrollment."
+      "acceptance": "Map observer, privacy, evidence and accessibility rules to checks. Obtain owner-reviewed checkout enrollment.",
+      "blocker": "2027-01-01: PROFILE_REVIEW_REQUIRED prevented the local commit on work/commitandsee-observation at 76b2f85c53ea1033aad256db213ff69212e2d498. No files staged. Review native controls and authorize checkout-specific enrollment before retrying the gate. No remote action requested."
     },
     {
       "id": "CAS-12",
-      "evidence": "11 focused Python checks and the graph browser regression passed locally. The broader run had 2 scan budget errors and 2 skips. Both errors passed in isolation. Full qualification remains open.",
+      "evidence": "2027-01-01 local validation: initial 219-test run had 8 failures and 7 errors. Windows fixture directory aliases corrected. Full rediscovery rerun: 210 passed, 9 skipped, no failures or errors. Cold and cached refresh regression passed separately. Browser rerun: 62 passed and 2 optional axe skips. Package and release acceptance outstanding.",
       "title": "Delivery qualification",
       "status": "open",
       "depends_on": [
@@ -160,7 +161,8 @@
     {
       "id": "CAS-17",
       "title": "Resolve slow and partial scans",
-      "status": "open",
+      "status": "completed",
+      "evidence": "2027-01-01: 76b2f85 returned HTTP 404 for the first graph request during WALE startup. With the local fix, 37 worktrees at 8648834dc6 gave identity at 6.24s and 200 commits with 47 tasks at 11.16s while collection was running. Single observation, not a latency guarantee. Chrome selected the WALE revision while worktree coverage was pending. The 390 px viewport fit without horizontal overflow. The cold and cached regression observed one worktree scan per refresh and kept the previous results visible. Overall delivery qualification remains CAS-12.",
       "depends_on": [],
       "acceptance": "Reproduce the 35-worktree WALE startup delay. Measure time to usable history, expose partial reasons, preserve time and output bounds and distinguish unknown from clean."
     },
@@ -174,7 +176,7 @@
       "acceptance": "Open matching tasks, agent records and checks using repository identity and full revision. Explain absent or stale matches. Never imply approval."
     }
   ],
-  "pause": {
+  "last_pause": {
     "date": "2026-12-31",
     "base": "b4f3a63d60121f255be7accc3e2ef02a218a7d6a",
     "resume_first": [

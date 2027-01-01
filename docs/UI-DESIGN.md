@@ -15,7 +15,13 @@ Compare merge 2640158 to Git parents e67c98d and d5e4802. Show at most 200
 commits, identify partial history and cached refs, and distinguish the latest
 worktree observation from this on-demand read. Read declared WALE task-store
 counts at HEAD only. These counts cannot attest to agents, checks or releases.
-Keep this data out of exports. See CAS-01 through CAS-12 in backlog.json.
+Keep this data out of exports. See CAS-01 through CAS-18 in backlog.json.
+
+During a live scan, enable history once Git identifies the registered local
+checkout. Mark unobserved worktrees as unknown. Update the observation label
+as the dashboard refreshes without replacing the selected graph snapshot.
+The analytics scan and the graph have different coverage. A visible graph
+does not mean that worktree or history statistics have finished loading.
 Visual acceptance and release qualification remain open.
 
 ## Attention Queue local concept — November 17, 2026

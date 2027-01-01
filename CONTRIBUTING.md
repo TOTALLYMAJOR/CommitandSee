@@ -51,6 +51,25 @@ working repository to reproduce a mutating Git operation.
 - Keep the interface usable by keyboard, on narrow screens, and with reduced
   motion. Preserve the existing visual direction for ordinary fixes.
 
+## CommitandSee Domain Law review (CAS-11)
+
+These checks map the observer rules above to repository tests. They do not
+grant enrollment, authorize release, or attest to a particular build.
+
+| Rule | Check | Failure that blocks qualification |
+| --- | --- | --- |
+| Read-only observation | `test_local_insights.py` · `test_graph_merge_and_wale_counts_are_bound_to_committed_head` | Reading changes Git files or reports uncommitted task edits. |
+| Evidence and availability | `test_dashboard.py` · `test_history_available_before_linked_worktree_scan` and `test_git_metrics.py` · `test_missing_repository_and_invalid_ref_are_not_zero_activity` | History waits for every linked worktree, or unknown work is shown as clean. |
+| Local authorization and lifetime | `test_local_insights_api.py` | A path override, foreign origin, removed repository or cancelled scan yields evidence. |
+| Private data isolation | `test_authenticated_repositories.py` · `test_denied_or_replaced_repository_cannot_reuse_cached_private_history` and `test_github_auth.py` · `test_discovery_filters_write_permissions_and_sanitizes_private_rows` | Private history survives lost access or sensitive discovery data escapes. |
+| Accessible history | `test_local_insights_browser.cjs` · history test and `test_dashboard_browser.cjs` · keyboard, reduced motion and WCAG tests | Keyboard users cannot inspect parents, stale details persist, or content requires motion. |
+
+For review, capture the exact checkout, branch, revision, check results and
+skips. Inspect narrow screens and keyboard behavior with Canvas unavailable.
+Treat missing provider evidence, skipped accessibility checks and an unreviewed
+checkout as outstanding. Only an owner-reviewed registration can activate
+the external Domain Law profile.
+
 ## Validate and submit
 
 Run the Python suite above. For browser changes, run

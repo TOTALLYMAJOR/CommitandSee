@@ -52,6 +52,46 @@ class WorktreeDiffTests(unittest.TestCase):
         return {'repository': self.row['id'], 'worktree': self.worktree['path'], 'layer': layer,
                 'path': path, 'fingerprint': self.worktree['fingerprint']}
 
+    def test_history_available_before_linked_worktree_scan(self):
+        self.state = dashboard.LiveState(self.collector)
+        snapshots = []
+        def progress(data):
+            self.state.publish(data)
+            snapshots.append(self.state.read()['repositories'][0])
+            return True
+
+        with patch('git_metrics._worktree', side_effect=AssertionError('premature scan')) as work:
+            self.collector.collect(live=True, on_progress=progress)
+            work.assert_not_called()
+        self.assertTrue(snapshots)
+        early = snapshots[0]
+        self.assertEqual(early['source_status']['worktrees'], 'pending')
+        self.assertEqual(early['worktrees'], [])
+        self.assertIsNone(early['history'])
+        graph = self.state.inspect_local_changes({'repository': early['id']}, graph=True)
+        self.assertEqual(graph['head'], self.row['head'])
+
+    def test_cold_and_cached_refresh_visit_each_worktree_once(self):
+        import git_metrics
+        self.collector.history_cache.clear()
+        snapshots = []
+
+        def publish(data):
+            self.state.publish(data)
+            snapshots.append(self.state.read()['repositories'][0])
+
+        for cached in (False, True):
+            snapshots.clear()
+            previous = self.state.read()['repositories'][0]
+            with patch.object(git_metrics, '_worktree', wraps=git_metrics._worktree) as inspect:
+                result = self.collector.collect(live=True, on_progress=publish)
+            self.assertEqual(inspect.call_count, 1)
+            self.assertEqual(snapshots[0]['collected_at'], previous['collected_at'])
+            self.assertEqual(snapshots[0]['worktrees'], previous['worktrees'])
+            row = result['repositories'][0]
+            self.assertIs(row['history']['cached'], cached)
+            self.assertTrue(row['worktrees'][0]['dirty'])
+
     def test_staged_unstaged_and_untracked_diffs_are_separate_and_bounded(self):
         staged = self.state.worktree_diff(self.body('staged', 'app.py'))
         unstaged = self.state.worktree_diff(self.body('unstaged', 'app.py'))
@@ -130,7 +170,7 @@ class DashboardTests(unittest.TestCase):
         args = argparse.Namespace(config=str(config), repo=[], ref='main', days=14,
                                   interval=10, timezone=None, max_commits=None, stale_days=None)
         actual = dashboard.read_config(args)
-        self.assertEqual(actual['repositories'][0]['path'], str(self.path / 'repo'))
+        self.assertEqual(actual['repositories'][0]['path'], str(self.path.resolve() / 'repo'))
         self.assertEqual(actual['repositories'][0]['ref'], 'main')
         self.assertEqual(actual['days'], 14)
         self.assertEqual(actual['refresh_seconds'], 10)

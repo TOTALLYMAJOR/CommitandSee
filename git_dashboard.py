@@ -343,7 +343,7 @@ class DashboardCollector:
                        "timezone": self.config["timezone"], "max_commits": self.config["max_commits"],
                        "stale_days": self.config["stale_days"], "exclude_globs": item["exclude_globs"]}
             try:
-                repo = collect_repository(item["path"], include_history=False, **options)
+                repo = collect_repository(item["path"], include_history=False, identity_only=True, **options)
                 identity = repo.get("id") or item["path"]
                 if repo.get("common_dir") and identity in seen:
                     kept = seen[identity]
@@ -355,8 +355,20 @@ class DashboardCollector:
                 key = (identity, repo.get("head"), item["ref"], self.config["days"], self.config["timezone"],
                        tuple(item["exclude_globs"]), history_day(self.config["timezone"]))
                 cached = self.history_cache.get(key)
-                if repo.get("common_dir"):
-                    if cached and time.monotonic() - cached[0] < self.config["history_refresh_seconds"]:
+                if repo.get("common_dir") and repo["status"] != "error":
+                    # Publish only the registered identity before visiting linked worktrees.
+                    if live and on_progress:
+                        early = dict(repo, configured_paths=[item["path"]], product=item["product"],
+                                     products=[item["product"]])
+                        if on_progress(dict(result, repositories=[*result["repositories"], early])):
+                            return result
+                    reuse = bool(cached and time.monotonic() - cached[0] < self.config["history_refresh_seconds"])
+                    repo = collect_repository(item["path"], include_history=not reuse, **options)
+                    if repo.get("id") != identity:
+                        raise ValueError("Repository identity changed during collection. Refresh required.")
+                    if reuse and repo.get("head") != key[1]:
+                        raise ValueError("History changed during collection. Refresh required.")
+                    if reuse and repo["status"] != "error":
                         repo["history"] = copy.deepcopy(cached[1])
                         repo["history"]["cached"] = True
                         limited = repo["history"].get("truncated") or repo["history"].get("shallow")
@@ -364,8 +376,6 @@ class DashboardCollector:
                         if limited and repo.get("status") == "ok":
                             repo["status"] = "partial"
                     else:
-                        measured = collect_repository(item["path"], include_history=True, **options)
-                        repo = measured
                         history = repo.get("history")
                         if history is not None:
                             history["collected_at"] = repo.get("collected_at", utc_now())
@@ -529,6 +539,11 @@ class LiveState:
                 if active.intersection(row.get("configured_paths", [row["path"]]))]
             paths = {p for r in snapshot["repositories"] for p in r.get("configured_paths", [r["path"]])}
             previous = {r["path"]: r for r in self.snapshot.get("repositories", []) if r.get("status") != "pending"}
+            for index, row in enumerate(snapshot["repositories"]):
+                prior = previous.get(row["path"])
+                if (prior and prior.get("id") == row.get("id") and prior.get("status") in ("ok", "partial")
+                        and row.get("common_dir") and row.get("source_status", {}).get("worktrees") == "pending"):
+                    snapshot["repositories"][index] = copy.deepcopy(prior)
             for item in self.collector.config["repositories"]:
                 if item["path"] not in paths and item["path"] in previous:
                     snapshot["repositories"].append(copy.deepcopy(previous[item["path"]]))
