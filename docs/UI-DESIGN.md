@@ -14,7 +14,9 @@ In live mode choose a registered local repository and load its snapshot.
 Compare merge 2640158 to Git parents e67c98d and d5e4802. Show at most 200
 commits, identify partial history and cached refs, and distinguish the latest
 worktree observation from this on-demand read. Read declared WALE task-store
-counts at HEAD only. These counts cannot attest to agents, checks or releases.
+counts and up to 100 task IDs at HEAD only. Show native status, dependency IDs
+and whether evidence was recorded. Keep titles and evidence bodies private.
+These observations cannot attest to agents, checks or releases.
 Keep this data out of exports. See CAS-01 through CAS-18 in backlog.json.
 
 During a live scan, enable history once Git identifies the registered local

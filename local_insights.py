@@ -370,11 +370,13 @@ def history_graph(path, common_dir, *, cancel_check=None):
             oid, parents, timestamp, author, subject = fields
             rows.append(dict(oid=oid, parents=parents.split(), time=int(timestamp),
                              author=author[:160], subject=subject[:600], refs=refs.get(oid, [])))
-    evidence = None
+    evidence = progress = None
     if head:
         try:
-            tasks, reason = discover(scan, head)
+            tasks, reason = discover(scan, head, progress=True)
             if tasks and not reason:
+                progress = [dict(id=name, status=t['native_state'], dependencies=t['dependencies'],
+                                 source=t['path'], evidence=t['evidence']) for name, t in tasks[:100]]
                 evidence = {'source': 'WALE task store' if tasks[0][1]['path'].startswith('.dev/tasks/')
                             else 'Repository backlog', 'total': len(tasks),
                             'blocked': sum(t['state'] == 'blocked' for _, t in tasks),
@@ -385,7 +387,7 @@ def history_graph(path, common_dir, *, cancel_check=None):
         raise InsightError('stale_scan', 'HEAD changed. Reload history.', 409)
     branches.sort(key=lambda b: (b['time'] is None, b['time'], b['name']))
     return dict(branches=branches[:MAX_REFS], branches_limited=len(branches) > MAX_REFS,
-                head=head, rows=rows[:200], limited=len(rows)>200, evidence=evidence,
+                head=head, rows=rows[:200], limited=len(rows)>200, evidence=evidence, tasks=progress,
                 shallow=scan.run('rev-parse', '--is-shallow-repository').strip() == b'true')
 
 

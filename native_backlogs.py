@@ -48,7 +48,7 @@ def _blobs(git, head):
     return parsed
 
 
-def discover(git, head):
+def discover(git, head, *, progress=False):
     """Return only whitelisted metadata. Never execute manifests or follow their paths."""
     try:
         files = _blobs(git, head)
@@ -89,6 +89,12 @@ def discover(git, head):
             tasks[str(native)] = dict(path=path, native_state=status, title=title[:300],
                                       state=STATES.get(status.lower(), "unknown"),
                                       activity=task.get("last_activity_at"))
+            if progress:
+                deps = task.get('depends_on', task.get('dependsOn'))
+                valid = (isinstance(deps, list) and len(deps) <= 32 and
+                         all(type(d) in (str, int) and 0 < len(str(d)) <= 160 for d in deps))
+                tasks[str(native)].update(dependencies=list(map(str, deps)) if valid else None,
+                                          evidence=bool(task.get('evidence')))
         if not tasks:
             return [], "No task records to validate"
         return list(tasks.items()), ""

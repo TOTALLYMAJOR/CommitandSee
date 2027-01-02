@@ -74,3 +74,16 @@ test('switching the dashboard checkout cancels the previous request',async t=>{
   assert.match(await page.innerText('#graph-list'),/local-1/);
   assert.doesNotMatch(await page.innerText('#graph-list'),/local-0/);
 });
+
+test('task evidence stays at HEAD and preserves native distinctions',async t=>{
+  const page=await view(t,{head,rows:[row],tasks:[
+    {id:'CAS-1',status:'paused',dependencies:['CAS-2'],source:'backlog.json',evidence:true},
+    {id:'CAS-2',status:'completed',dependencies:null,source:'backlog.json',evidence:false},
+    {id:'CAS-3',status:'accepted',dependencies:[],source:'backlog.json',evidence:false}
+  ],evidence:{source:'Repository backlog',active:0,blocked:0,total:3}});
+  await page.press('#graph-tasks summary','Enter');
+  const text=await page.innerText('#graph-tasks');
+  assert.match(text,/CAS-1.*paused.*CAS-2.*Evidence recorded/s);
+  assert.match(text,/CAS-2.*completed.*unknown.*CAS-3.*accepted/s);
+  assert.ok(text.includes(head));
+});

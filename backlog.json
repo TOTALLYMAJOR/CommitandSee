@@ -145,11 +145,12 @@
     {
       "id": "CAS-15",
       "title": "Show native backlog and progress in the dashboard",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-04"
       ],
-      "acceptance": "Show IDs, status, dependencies and evidence from the selected committed revision. Distinguish unavailable, paused, completed and accepted work."
+      "acceptance": "Show IDs, status, dependencies and evidence from the selected committed revision. Distinguish unavailable, paused, completed and accepted work.",
+      "evidence": "Disposable committed backlog distinguished paused, malformed and uncommitted data. Chrome showed native statuses, dependencies and evidence presence at the exact HEAD. Counts remain scoped and private titles and evidence text are excluded."
     },
     {
       "id": "CAS-16",

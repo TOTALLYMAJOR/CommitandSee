@@ -30,3 +30,18 @@ class IntelligenceTests(unittest.TestCase):
         self.assertEqual(tips['old-topic']['oid'], self.base)
         self.assertEqual(tips['old-topic']['time'], int(self.git('show', '-s', '--format=%ct', self.base)))
         self.assertFalse(graph['branches_limited'])
+
+    def test_tasks_are_committed_metadata_only(self):
+        import json
+        task = dict(id='CAS-1', status='paused', title='Private',
+                    evidence='sensitive text', depends_on=['CAS-2'])
+        self.write('backlog.json', json.dumps({'tasks': [task]}))
+        self.commit('record paused work')
+        self.write('backlog.json', 'uncommitted')
+        graph = self.graph()
+        self.assertEqual(graph['tasks'], [dict(id='CAS-1', status='paused',
+                         dependencies=['CAS-2'], source='backlog.json', evidence=True)])
+        self.assertNotIn('Private', json.dumps(graph))
+        self.assertNotIn('sensitive text', json.dumps(graph))
+        self.commit('malformed')
+        self.assertIsNone(self.graph()['tasks'])
