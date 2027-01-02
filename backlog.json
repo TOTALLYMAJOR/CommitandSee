@@ -109,7 +109,7 @@
     },
     {
       "id": "CAS-12",
-      "evidence": "Windows ZIP source 550a91f131ac built with pinned dependencies. Hash, extraction and executable loopback checks passed. Chrome initially 72/75 due to missing automatic history endpoint in the fixture. Added POST and repository assertions, then 75/75 including axe passed. Initial Python discovery had WinError 10053 while checking a rejected Host. Focused API and intelligence rerun passed all 13. No CI or publication claim. Full Python rerun passed 214 with 9 skips, including a pass for the previously aborted Host test. Packaged Chrome journey on f71b81f verified both merge parents, 47 commits, 18 tasks and no page overflow at 390 CSS pixels. Turn 01a2d3b5-327c-7e73-9f38-e5be0a0f6924: agent reports remaining verification and visual acceptance gates after local qualification. No platform interruption established. No independent local action can grant those decisions. Resume on a verified native event source or owner visual response.",
+      "evidence": "Windows ZIP source 550a91f131ac built with pinned dependencies. Hash, extraction and executable loopback checks passed. Chrome initially 72/75 due to missing automatic history endpoint in the fixture. Added POST and repository assertions, then 75/75 including axe passed. Initial Python discovery had WinError 10053 while checking a rejected Host. Focused API and intelligence rerun passed all 13. No CI or publication claim. Full Python rerun passed 214 with 9 skips, including a pass for the previously aborted Host test. Packaged Chrome journey on f71b81f verified both merge parents, 47 commits, 18 tasks and no page overflow at 390 CSS pixels. Turn 01a2d3b5-327c-7e73-9f38-e5be0a0f6924: agent reports remaining verification and visual acceptance gates after local qualification. No platform interruption established. Owner subsequently accepted the local layout. No further local action can supply verified WALE records.",
       "title": "Delivery qualification",
       "status": "blocked",
       "depends_on": [
@@ -130,7 +130,8 @@
       ],
       "acceptance": "Verify Python, browser, package, real WALE evidence and owner visual acceptance. Reconcile pre-existing changes, regenerate demo and shipping checksums, rerun complete suites, validate Windows distribution, record visual acceptance, then request separate publication authority.",
       "previous_blocker": "Await verified native WALE activity and release records (CAS-06, CAS-07, CAS-18), owner visual acceptance and final qualification review. No publication authority.",
-      "blocker": "Await verified native WALE activity and release records (CAS-06, CAS-07, CAS-18), owner visual acceptance and final qualification review. No publication authority."
+      "blocker": "Verified native WALE activity and release records remain unavailable (CAS-06, CAS-07, CAS-18). Resume with a trusted verifier bound to the repository and full commit.",
+      "visual_acceptance": "Owner accepted the desktop and mobile graph and task layout shown for local preview only. No release, push or deployment approval."
     },
     {
       "id": "CAS-13",
