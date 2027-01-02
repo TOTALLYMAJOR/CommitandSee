@@ -92,12 +92,12 @@
     },
     {
       "id": "CAS-11",
-      "evidence": "2027-01-01: CONTRIBUTING.md maps native laws to checks. Local read-only, privacy, evidence, keyboard and reduced-motion checks passed. Automated WCAG skipped. The local routing registry has no matching checkout entry. Owner review and formal enrollment remain open. Narrow keyboard navigation reached both parents with Canvas disabled. Both optional axe checks skipped because axe-core was unavailable.",
+      "evidence": "Owner authorized checkout enrollment. Commit e93add1127a5 passed 16 Python and 4 Chrome checks. Local renewal requires an exact reviewed parent, tree and message on work/commitandsee-observation. No transferable approval. Optional axe and CI remain outstanding under CAS-12.",
       "title": "CommitandSee Domain Laws",
-      "status": "blocked",
+      "status": "completed",
       "depends_on": [],
       "acceptance": "Map observer, privacy, evidence and accessibility rules to checks. Obtain owner-reviewed checkout enrollment.",
-      "blocker": "2027-01-01: PROFILE_REVIEW_REQUIRED prevented the local commit on work/commitandsee-observation at 76b2f85c53ea1033aad256db213ff69212e2d498. No files staged. Review native controls and authorize checkout-specific enrollment before retrying the gate. No remote action requested."
+      "previous_blocker": "2027-01-01: PROFILE_REVIEW_REQUIRED prevented the local commit on work/commitandsee-observation at 76b2f85c53ea1033aad256db213ff69212e2d498. No files staged. Review native controls and authorize checkout-specific enrollment before retrying the gate. No remote action requested."
     },
     {
       "id": "CAS-12",
