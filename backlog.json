@@ -126,11 +126,12 @@
     {
       "id": "CAS-13",
       "title": "Load history automatically",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
-      "acceptance": "Load on single-repository selection, cancel superseded requests and keep manual refresh. Never load a different checkout."
+      "acceptance": "Load on single-repository selection, cancel superseded requests and keep manual refresh. Never load a different checkout.",
+      "evidence": "Chrome reproduced missing automatic rows before implementation. Afterward a single selected local checkout loaded once, manual refresh repeated the read, and switching dashboard repositories discarded the delayed first response."
     },
     {
       "id": "CAS-14",

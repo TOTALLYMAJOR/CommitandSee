@@ -42,3 +42,35 @@ test('local tip dates, unavailable dates and narrow keyboard selection',async t=
   assert.ok(await panel.evaluate(n=>n.scrollWidth<=n.clientWidth));
   if(process.env.CAS_CAPTURE)await page.locator('#history-graph').screenshot({path:process.env.CAS_CAPTURE});
 });
+
+test('single selected checkout loads once and refresh remains manual',async t=>{
+  let calls=0;
+  const page=await view(t,route=>{
+    assert.deepEqual(route.request().postDataJSON(),{repository:'local-0'});
+    calls++;
+    return route.fulfill({json:{head,rows:[row]}});
+  });
+  await page.locator('.graph-row').waitFor();
+  assert.equal(calls,1);
+  await page.click('#graph-load');
+  await page.locator('.graph-row').waitFor();
+  assert.equal(calls,2);
+});
+test('switching the dashboard checkout cancels the previous request',async t=>{
+  let release,started;
+  const pending=new Promise(resolve=>release=resolve),first=new Promise(resolve=>started=resolve);
+  const page=await view(t,async route=>{
+    const id=route.request().postDataJSON().repository;
+    if(id==='local-0'){started();await pending;}
+    await route.fulfill({json:{head,rows:[{...row,subject:id}]}}).catch(()=>{});
+  },{count:2});
+  await page.selectOption('#repo-select',{index:1});
+  await page.waitForFunction(()=>document.getElementById('graph-status').textContent.includes('Reading local history'));
+  await Promise.race([first,page.waitForTimeout(4000).then(()=>{throw Error('request missing')})]);
+  await page.selectOption('#repo-select',{index:2});
+  await page.getByText('local-1',{exact:true}).first().waitFor();
+  release();
+  await page.waitForLoadState('networkidle');
+  assert.match(await page.innerText('#graph-list'),/local-1/);
+  assert.doesNotMatch(await page.innerText('#graph-list'),/local-0/);
+});

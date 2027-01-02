@@ -791,7 +791,10 @@ function syncGraph(){
   $('history-graph').hidden=!repos.length;
   optionList(picker,repos.map(r=>[r.id,r.name||r.path]),'Choose repository');
   if(repos.length===1)picker.value=repos[0].id;
-  if(insightIdentity(graphRepo())!==graphIdentity||!graphIdentity)clearGraph();
+  if(insightIdentity(graphRepo())!==graphIdentity||!graphIdentity){
+    clearGraph();
+    if(repos.length===1&&selected().length===1&&graphRepo())loadGraph();
+  }
   else if($('graph-observation'))$('graph-observation').textContent=graphObservation(graphRepo());
 }
 function selectCommit(index){
@@ -883,7 +886,8 @@ $('graph-repo').onchange=clearGraph;
 $('graph-search').oninput=()=>findCommit(false);
 $('graph-search').onkeydown=e=>{if(e.key==='Enter')findCommit(true);};
 $('graph-next').onclick=()=>findCommit(true);
-$('graph-load').onclick=async()=>{
+$('graph-load').onclick=loadGraph;
+async function loadGraph(){
   clearGraph();const repo=graphRepo();if(!repo)return;
   const ctl=graphRequest=new AbortController(),status=$('graph-status');
   status.textContent='Reading local history…';
@@ -897,7 +901,7 @@ $('graph-load').onclick=async()=>{
     drawHistory(result);showBranches(result);$('graph-search').disabled=$('graph-next').disabled=!graphRows.length;
     $('graph-load').textContent='Refresh history';
   }catch(err){if(ctl===graphRequest){clearGraph();status.textContent=err.message;}}
-};
+}
 function syncInsights(){
   syncGraph();
   const repos=insightRepos(),picker=$('insights-repository'),list=JSON.stringify(repos.map(repo=>[repo.id,repo.name||repo.path]));
