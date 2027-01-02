@@ -136,11 +136,12 @@
     {
       "id": "CAS-14",
       "title": "Make Commit History easy to find",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
-      "acceptance": "Provide a prominent keyboard-accessible entry point from the dashboard while preserving Attention Queue and inline inspection."
+      "acceptance": "Provide a prominent keyboard-accessible entry point from the dashboard while preserving Attention Queue and inline inspection.",
+      "evidence": "Chrome verified that Enter on the dashboard history button focuses the local repository picker."
     },
     {
       "id": "CAS-15",

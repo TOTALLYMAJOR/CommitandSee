@@ -79,7 +79,7 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
 <main class="shell">
   <header class="masthead">
     <div><div class="eyebrow"><span class="git-mark" aria-hidden="true"></span>Python + Git · Local &amp; GitHub repositories</div><h1 id="page-title">Git activity dashboard</h1><p class="subtitle">Your development activity, from committed changes to work still waiting.</p></div>
-    <div class="live-box"><span class="chip" id="connection"><span class="dot" aria-hidden="true"></span><span id="connection-label">Loading snapshot</span></span><small class="muted" id="updated">Waiting for an observation</small></div>
+    <div class="live-box"><button type="button" class="tiny-button" id="history-link" hidden>Commit history</button><span class="chip" id="connection"><span class="dot" aria-hidden="true"></span><span id="connection-label">Loading snapshot</span></span><small class="muted" id="updated">Waiting for an observation</small></div>
   </header>
   <div class="banner" id="demo-banner" hidden><strong>Demo</strong><span>Synthetic sample data. These are not measurements of your repositories.</span></div>
   <div class="banner error" id="connection-banner" role="status" hidden></div>
@@ -790,7 +790,7 @@ function graphObservation(repo){
 }
 function syncGraph(){
   const repos=insightRepos(),picker=$('graph-repo');
-  $('history-graph').hidden=!repos.length;
+  $('history-link').hidden=$('history-graph').hidden=!repos.length;
   optionList(picker,repos.map(r=>[r.id,r.name||r.path]),'Choose repository');
   if(repos.length===1)picker.value=repos[0].id;
   if(insightIdentity(graphRepo())!==graphIdentity||!graphIdentity){
@@ -896,6 +896,10 @@ function drawHistory(result){
     if(graphRows[i].oid===result.head){ctx.fillStyle=color;ctx.fill();}
   });
 }
+$('history-link').onclick=()=>{
+  $('history-graph').scrollIntoView({block:'start'});
+  $('graph-repo').focus({preventScroll:true});
+};
 $('graph-repo').onchange=clearGraph;
 $('graph-search').oninput=()=>findCommit(false);
 $('graph-search').onkeydown=e=>{if(e.key==='Enter')findCommit(true);};

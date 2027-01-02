@@ -87,3 +87,9 @@ test('task evidence stays at HEAD and preserves native distinctions',async t=>{
   assert.match(text,/CAS-2.*completed.*unknown.*CAS-3.*accepted/s);
   assert.ok(text.includes(head));
 });
+
+test('history entry focuses the keyboard picker',async t=>{
+  const page=await view(t,{head,rows:[row]},{count:2,width:1280});
+  await page.press('#history-link','Enter');
+  assert.ok(await page.locator('#graph-repo').evaluate(n=>n===document.activeElement));
+});
