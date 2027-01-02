@@ -17,6 +17,7 @@ async function view(t,result,options={}){
   Object.assign(data,{live:true,demo:false,collection_running:false});
   data.repositories=data.repositories.slice(0,options.count||1);
   data.repositories.forEach((r,i)=>Object.assign(r,{id:'local-'+i,status:'ok',source_kind:'local'}));
+  options.prepare?.(data.repositories[0]);
   const html=fs.readFileSync('dashboard.html','utf8').replace('__GIT_DASHBOARD_DATA__',JSON.stringify(data).replaceAll('<','\\u003c'));
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname;
@@ -92,4 +93,13 @@ test('history entry focuses the keyboard picker',async t=>{
   const page=await view(t,{head,rows:[row]},{count:2,width:1280});
   await page.press('#history-link','Enter');
   assert.ok(await page.locator('#graph-repo').evaluate(n=>n===document.activeElement));
+});
+
+test('working changes retain zero and unknown counts separately',async t=>{
+  const page=await view(t,{head,rows:[row]},{prepare:r=>Object.assign(r,{
+    collected_at:'2026-11-09T18:00:00Z',source_status:{worktrees:'ok'},
+    worktrees:[{path:r.path,status:'ok',dirty:true,staged:0,unstaged:2,untracked:null}]
+  })});
+  await page.locator('.graph-row').waitFor();
+  assert.match(await page.innerText('#graph-status'),/0 staged.*2 unstaged.*unknown untracked.*observed Nov/i);
 });

@@ -20,11 +20,12 @@
     {
       "id": "CAS-03",
       "title": "Working changes",
-      "status": "paused",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
-      "acceptance": "Separate observed checkout changes from commits. Preserve unknowns. Include staged, unstaged and untracked counts with observed time."
+      "acceptance": "Separate observed checkout changes from commits. Preserve unknowns. Include staged, unstaged and untracked counts with observed time.",
+      "evidence": "Chrome distinguished zero staged, two unstaged and unknown untracked counts with the repository observation time."
     },
     {
       "id": "CAS-04",

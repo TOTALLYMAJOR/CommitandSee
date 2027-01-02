@@ -786,7 +786,9 @@ function graphCoverage(repo){
 function graphObservation(repo){
   const tree=sourceReadable(repo,'worktrees')&&asArray(repo.worktrees).find(t=>t.path===repo.path&&t.status==='ok');
   const working=tree?.dirty===false?'clean':tree?.dirty===true?'changes observed':'unknown';
-  return ['Working tree · '+working,graphCoverage(repo)].filter(Boolean).join(' / ');
+  const counts=tree?['staged','unstaged','untracked'].map(k=>
+    (Number.isSafeInteger(tree[k])&&tree[k]>=0?tree[k]:'unknown')+' '+k).join(' · '):'';
+  return ['Working tree · '+working,counts,tree?'Observed '+stamp(repo.collected_at):'',graphCoverage(repo)].filter(Boolean).join(' / ');
 }
 function syncGraph(){
   const repos=insightRepos(),picker=$('graph-repo');
