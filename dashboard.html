@@ -130,9 +130,10 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
     <div class="graph-bar"><h2 id="graph-title">Commit history</h2>
       <select id="graph-repo" aria-label="History repository"></select>
       <button type="button" id="graph-load">Load history</button>
-      <input type="search" id="graph-search" placeholder="Find commit, author or ref" aria-label="Find commit, author or ref" disabled>
+      <input type="search" id="graph-search" placeholder="Find commit, author or ref" aria-describedby="graph-help" aria-label="Find commit, author or ref" disabled>
       <button type="button" id="graph-next" disabled>Next match</button>
     </div>
+    <div id="graph-help" style="padding:6px 16px;font-size:13px">Filters: author: · ref: · hash: · is:merge · is:tag</div>
     <div id="graph-status" role="status"></div>
     <div id="graph-scroll"><canvas id="graph-lines" aria-hidden="true"></canvas><div id="graph-list"></div></div>
     <div id="graph-detail" hidden aria-live="polite"></div>
@@ -829,7 +830,16 @@ function findCommit(next){
   const q=$('graph-search').value.trim().toLowerCase(),n=graphRows.length;
   for(let k=0;k<n;k++){
     const i=((next?graphIndex+1:0)+k)%n,r=graphRows[i];
-    if([r.subject,r.author,r.oid,...r.refs].join(' ').toLowerCase().includes(q)){
+    const match=term=>{
+      if(term==='is:merge')return r.parents.length>1;
+      if(term==='is:tag')return r.refs.some(ref=>ref.startsWith('tags/'));
+      const filter=/^(author|ref|hash):(.+)$/.exec(term);
+      if(!filter)return [r.subject,r.author,r.oid,...r.refs].join(' ').toLowerCase().includes(term);
+      const fields=filter[1]==='author'?[r.author]:filter[1]==='hash'?[r.oid]:r.refs;
+      return fields.some(v=>v.toLowerCase().includes(filter[2]));
+    };
+    const terms=/(^|\s)(author:|ref:|hash:|is:merge|is:tag)/.test(q)?q.split(/\s+/):[q];
+    if(terms.every(match)){
       selectCommit(i);$('graph-list').children[i].scrollIntoView({block:'nearest'});return;
     }
   }

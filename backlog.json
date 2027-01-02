@@ -11,11 +11,12 @@
     {
       "id": "CAS-02",
       "title": "Inspect and search history",
-      "status": "paused",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
-      "acceptance": "Show author initials, names, age, hash, tags, local and cached remote refs, parent details and filters. Verify advanced filters and keyboard navigation across matches."
+      "acceptance": "Show author initials, names, age, hash, tags, local and cached remote refs, parent details and filters. Verify advanced filters and keyboard navigation across matches.",
+      "evidence": "Chrome verified author, hash, ref, tag and merge combinations, no-match feedback and keyboard cycling."
     },
     {
       "id": "CAS-03",

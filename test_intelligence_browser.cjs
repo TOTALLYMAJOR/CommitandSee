@@ -115,3 +115,16 @@ test('independent coverage for concurrent local work',async t=>{
   assert.match(text,/Work unknown.*worktrees pending/);
   assert.doesNotMatch(text,/0 changed/);
 });
+
+test('filters combine and keyboard cycles matching commits',async t=>{
+  const second={...row,oid:'b'.repeat(40),subject:'Other',refs:['tags/v2']};
+  const page=await view(t,{head,rows:[row,second,{...row,subject:'Merge',oid:'c'.repeat(40),parents:[head,second.oid]}]});
+  const search=page.locator('#graph-search'),detail=page.locator('#graph-detail');
+  await search.fill('author:fixture');
+  await search.press('Enter');
+  assert.match(await detail.innerText(),/Other/);
+  for(const [query,expected] of [['is:merge',/Merge/],['is:tag ref:v2 hash:bbbb',/Other/],['is:merge is:tag',/No matching/]]){
+    await search.fill(query);
+    assert.match(await detail.innerText(),expected);
+  }
+});
