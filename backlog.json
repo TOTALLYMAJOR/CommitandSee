@@ -89,11 +89,12 @@
     {
       "id": "CAS-10",
       "title": "Dense histories and accessibility",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-02"
       ],
-      "acceptance": "Verify bounded loading, continuity, keyboard, mobile, high DPI and no Canvas."
+      "acceptance": "Verify bounded loading, continuity, keyboard, mobile, high DPI and no Canvas.",
+      "evidence": "Chrome at 390 CSS pixels and 2x DPI displayed 200 rows and retained parent 201 via keyboard. Native gate separately checks the no-Canvas path."
     },
     {
       "id": "CAS-11",

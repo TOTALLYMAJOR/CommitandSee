@@ -138,3 +138,17 @@ test('distribution separates exact history from merges and unknown changes',asyn
     assert.match(await page.innerText('#graph-detail'),expected);
   }
 });
+
+test('dense history retains high DPI lanes and a keyboard path beyond the bound',async t=>{
+  const oid=i=>i.toString(16).padStart(40,'0');
+  const rows=Array.from({length:200},(_,i)=>({...row,oid:oid(i+1),parents:[oid(i+2)],subject:'Revision '+(i+1)}));
+  const page=await view(t,{head:oid(1),rows,limited:true});
+  await page.locator('.graph-row').last().waitFor();
+  assert.equal(await page.locator('.graph-row').count(),200);
+  assert.match(await page.innerText('#graph-status'),/limited to 200/);
+  assert.equal(await page.locator('#graph-lines').evaluate(n=>n.height),14800);
+  await page.fill('#graph-search',oid(200));
+  await page.press('#graph-search','Enter');
+  assert.ok((await page.innerText('#graph-detail')).includes(oid(201)));
+  assert.ok(await page.locator('#graph-scroll').evaluate(n=>n.scrollTop>0));
+});

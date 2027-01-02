@@ -949,7 +949,7 @@ async function loadGraph(){
     if(ctl!==graphRequest)return;
     const observation=el('span','',graphObservation(graphRepo()));observation.id='graph-observation';
     const e=result.evidence;
-    status.replaceChildren(observation,' / ',[result.rows.length+(result.rows.length===1?' commit':' commits')+(result.limited?' · limited to 200':'')+(result.shallow?' · shallow':''),
+    status.replaceChildren(observation,' / ',[result.rows.length+(result.rows.length===1?' commit':' commits')+(result.limited?' · limited to 200 · older parents may be outside this view':'')+(result.shallow?' · shallow':''),
       'Cached refs',e?e.source+' @ '+result.head.slice(0,7)+' · '+e.active+' active · '+e.blocked+' blocked · '+e.total+' total':'Task evidence unavailable'].join('   /   '));
     drawHistory(result);showBranches(result);showTasks(result);$('graph-search').disabled=$('graph-next').disabled=!graphRows.length;
     $('graph-load').textContent='Refresh history';
