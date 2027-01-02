@@ -45,3 +45,33 @@ class IntelligenceTests(unittest.TestCase):
         self.assertNotIn('sensitive text', json.dumps(graph))
         self.commit('malformed')
         self.assertIsNone(self.graph()['tasks'])
+
+    def test_preview_uses_loopback_and_stops_with_an_occupied_port(self):
+        import socket
+        import threading
+        import urllib.request
+        from urllib.parse import urlsplit
+        from unittest.mock import patch
+        from preview_history import preview
+
+        stop = threading.Event()
+        ports = []
+        with socket.socket() as occupied:
+            occupied.bind(('127.0.0.1', 0))
+            occupied.listen()
+            def browser(url, new):
+                stop.set()
+                parts = urlsplit(url)
+                self.assertEqual(parts.hostname, '127.0.0.1')
+                self.assertEqual(parts.fragment, 'history-graph')
+                self.assertNotEqual(parts.port, occupied.getsockname()[1])
+                with urllib.request.urlopen(url, timeout=5) as response:
+                    self.assertIn(b'id="history-graph"', response.read())
+                ports.append(parts.port)
+                return True
+
+            with patch('webbrowser.open', browser):
+                preview(self.repo, stop)
+            self.assertEqual(len(ports), 1)
+            with self.assertRaises(OSError):
+                socket.create_connection(('127.0.0.1', ports[0]), timeout=1)

@@ -163,11 +163,12 @@
     {
       "id": "CAS-16",
       "title": "One-click local preview",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
-      "acceptance": "Start on loopback, open the graph, handle an occupied port and provide a safe stop action. Keep state outside monitored worktrees."
+      "acceptance": "Start on loopback, open the graph, handle an occupied port and provide a safe stop action. Keep state outside monitored worktrees.",
+      "evidence": "Disposable server used an available loopback port with another occupied, returned the dashboard, passed the graph URL to the browser callback and closed the socket on stop. Chrome confirmed the history focus target."
     },
     {
       "id": "CAS-17",

@@ -109,7 +109,7 @@ def wait_until_ready(url, timeout=10, access_key=None):
 
 
 def serve(config, config_path, state_path, *, port=0, open_browser=True, stop_event=None,
-          lan=False, access_key=None, lan_addresses=None):
+          lan=False, access_key=None, lan_addresses=None, history=False):
     state = app.LiveState(app.DashboardCollector(config, state_path), config_path)
     server = thread = None
     started = worker_started = False
@@ -125,6 +125,8 @@ def serve(config, config_path, state_path, *, port=0, open_browser=True, stop_ev
         wait_until_ready(url, access_key=access["access_key"])
         state.worker.start()
         worker_started = True
+        if history:
+            url += "/#history-graph"
         print(f"Dashboard URL: {url}", flush=True)
         if lan:
             print("LAN access uses unencrypted HTTP. Use only on a trusted private network.", flush=True)

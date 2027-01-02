@@ -102,3 +102,9 @@ Node.js and Playwright are development-only requirements. Read [`CONTRIBUTING.md
 ## License
 
 CommitandSee is licensed under the [MIT License](LICENSE).
+
+### Preview this checkout
+
+Double-click `preview_history.py` with Python associated, or run `python -B preview_history.py`.
+The browser opens Commit history on an available loopback port. Press Ctrl+C
+in the launching terminal to stop the server and remove temporary observations.

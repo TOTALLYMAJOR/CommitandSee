@@ -26,7 +26,7 @@ async function view(t,result,options={}){
     if(path==='/api/snapshot')return route.fulfill({json:data});
     return route.abort();
   });
-  await page.goto('http://127.0.0.1:18765/');
+  await page.goto('http://127.0.0.1:18765/'+(options.preview?'#history-graph':''));
   return page;
 }
 test('local tip dates, unavailable dates and narrow keyboard selection',async t=>{
@@ -167,4 +167,10 @@ test('revision links reject matching prefixes and ignore unverified actor and re
   assert.equal(await detail.locator('button').count(),0);
   assert.match(await detail.innerText(),/different revision.*Agent activity unavailable.*Release checks unavailable/s);
   assert.doesNotMatch(await detail.innerText(),/Fake Actor|approved/);
+});
+
+test('preview jump leads to the local history picker',async t=>{
+  const page=await view(t,{head,rows:[row]},{preview:true});
+  await page.locator('.graph-row').waitFor();
+  assert.ok(await page.locator('#graph-repo').evaluate(n=>n===document.activeElement));
 });

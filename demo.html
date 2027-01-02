@@ -794,6 +794,8 @@ function graphObservation(repo){
 }
 function syncGraph(){
   const repos=insightRepos(),picker=$('graph-repo');
+  const opening=$('history-graph').hidden&&repos.length&&location.hash==='#history-graph';
+  if(opening)requestAnimationFrame(()=>$('history-link').click());
   const projects=$('graph-projects');
   const locals=selected().filter(r=>!['github','public'].includes(r.source_kind));
   projects.hidden=locals.length<2;
