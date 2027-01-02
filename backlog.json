@@ -79,11 +79,12 @@
     {
       "id": "CAS-09",
       "title": "Change distribution",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-02"
       ],
-      "acceptance": "Accessible additions and deletions. Distinguish merges, binary and unknown counts."
+      "acceptance": "Accessible additions and deletions. Distinguish merges, binary and unknown counts.",
+      "evidence": "Chrome verified scoped additions, deletions and binary changes with distinct merge and unknown labels."
     },
     {
       "id": "CAS-10",

@@ -575,7 +575,7 @@ def _history(git: _Git, *, ref: str, head: str | None, days: int, zone,
             result["total_" + field] += record[field]
         result["commits"] += 1
         result["binary_changes"] += record["binary_changes"]
-        result["events"].append({k: record[k] for k in ("epoch", "sha", "added", "deleted")}
+        result["events"].append({k: record[k] for k in ("epoch", "sha", "added", "deleted", "binary_changes")}
                                 | {"subject": record["subject"][:180]})
         eligible.append(record)
     weeks = {}

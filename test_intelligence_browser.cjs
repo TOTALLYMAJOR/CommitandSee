@@ -128,3 +128,13 @@ test('filters combine and keyboard cycles matching commits',async t=>{
     assert.match(await detail.innerText(),expected);
   }
 });
+
+test('distribution separates exact history from merges and unknown changes',async t=>{
+  const other='b'.repeat(40);
+  const page=await view(t,{head,rows:[row,{...row,oid:other},{...row,oid:'c'.repeat(40),parents:[head,other]}]},
+    {prepare:r=>{r.history.events=[{sha:head,added:3,deleted:2,binary_changes:1,epoch:row.time}];}});
+  for(const [i,expected] of [/3 added.*2 deleted.*1 binary/,/Line changes unknown/,/Merge · line changes not counted/].entries()){
+    await page.locator('.graph-row').nth(i).click();
+    assert.match(await page.innerText('#graph-detail'),expected);
+  }
+});

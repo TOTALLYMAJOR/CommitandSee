@@ -817,13 +817,21 @@ function syncGraph(){
   }
   else if($('graph-observation'))$('graph-observation').textContent=graphObservation(graphRepo());
 }
+function graphChanges(row){
+  if(row.parents.length>1)return 'Merge · line changes not counted';
+  const repo=graphRepo();
+  const event=sourceReadable(repo,'history')&&asArray(repo.history?.events).find(e=>e.sha===row.oid);
+  if(!event||![event.added,event.deleted,event.binary_changes].every(v=>Number.isSafeInteger(v)&&v>=0))
+    return 'Line changes unknown';
+  return event.added+' added · '+event.deleted+' deleted · '+event.binary_changes+' binary changes · observed scope';
+}
 function selectCommit(index){
   const list=$('graph-list'),row=graphRows[index],detail=$('graph-detail');
   list.children[graphIndex]?.setAttribute('aria-pressed','false');graphIndex=index;
   detail.hidden=false;
   if(!row){detail.textContent='No matching commit in this snapshot.';return;}
   list.children[index].setAttribute('aria-pressed','true');
-  detail.textContent=[row.subject,row.author,new Date(row.time*1000).toLocaleString(),row.oid,...row.refs,
+  detail.textContent=[row.subject,row.author,new Date(row.time*1000).toLocaleString(),row.oid,...row.refs,graphChanges(row),
     'Parents '+(row.parents.join(' · ')||'none recorded')].join('  ·  ');
 }
 function findCommit(next){
