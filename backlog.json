@@ -2,9 +2,9 @@
   "tasks": [
     {
       "id": "CAS-01",
-      "evidence": "Local browser on b4f3a63d6012 with working edits. 29 commits and both parent links verified. Desktop and mobile captures archived in the local 2026-12-31 pause backup. Owner acceptance pending.",
+      "evidence": "Confirmed merge 2640158 against Git parents e67c98d and d5e4802. At c60c6f2 the live Chrome graph loaded 44 commits, both parent IDs and all 18 tasks. At 390 CSS pixels there was no page overflow. This is functional verification only. Visual acceptance tracked in CAS-12.",
       "title": "Canvas + HTML history graph",
-      "status": "paused",
+      "status": "completed",
       "depends_on": [],
       "acceptance": "Trace both parents of 2640158 and preserve branch lanes."
     },
