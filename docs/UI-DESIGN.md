@@ -17,7 +17,10 @@ worktree observation from this on-demand read. Read declared WALE task-store
 counts and up to 100 task IDs at HEAD only. Show native status, dependency IDs
 and whether evidence was recorded. Keep titles and evidence bodies private.
 These observations cannot attest to agents, checks or releases.
-Keep this data out of exports. See CAS-01 through CAS-18 in backlog.json.
+Owner decision for CAS-06, CAS-07 and CAS-18: only verified WALE-native
+records bound to this repository and the entire commit ID can establish agent
+or check activity. Otherwise show unavailable. Never use a name, subject,
+prefix, operator text or task status as a substitute. Keep this data out of exports. See CAS-01 through CAS-18 in backlog.json.
 
 During a live scan, enable history once Git identifies the registered local
 checkout. Mark unobserved worktrees as unknown. Update the observation label

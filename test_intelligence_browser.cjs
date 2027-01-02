@@ -152,3 +152,19 @@ test('dense history retains high DPI lanes and a keyboard path beyond the bound'
   assert.ok((await page.innerText('#graph-detail')).includes(oid(201)));
   assert.ok(await page.locator('#graph-scroll').evaluate(n=>n.scrollTop>0));
 });
+
+test('revision links reject matching prefixes and ignore unverified actor and release fields',async t=>{
+  const other=head.slice(0,39)+'b';
+  const page=await view(t,{head,rows:[row,{...row,oid:other}],
+    tasks:[{id:'TASK-1',status:'paused',dependencies:null,source:'backlog.json',evidence:true}],
+    evidence:{source:'Repository backlog',active:0,blocked:0,total:1},
+    agent:{repository:'foreign',revision:head,name:'Fake Actor'},checks:[{revision:other,status:'approved'}]});
+  await page.locator('.graph-row').first().click();
+  const detail=page.locator('#graph-detail');
+  await detail.locator('button').press('Enter');
+  assert.ok(await page.locator('#graph-tasks').evaluate(n=>n.open));
+  await page.locator('.graph-row').last().click();
+  assert.equal(await detail.locator('button').count(),0);
+  assert.match(await detail.innerText(),/different revision.*Agent activity unavailable.*Release checks unavailable/s);
+  assert.doesNotMatch(await detail.innerText(),/Fake Actor|approved/);
+});

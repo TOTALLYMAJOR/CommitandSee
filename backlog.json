@@ -51,20 +51,22 @@
     {
       "id": "CAS-06",
       "title": "Agent activity",
-      "status": "open",
+      "status": "blocked",
       "depends_on": [
         "CAS-04"
       ],
-      "acceptance": "Verify WALE events against repository and full revision. Reject mismatches."
+      "acceptance": "Verify WALE events against repository and full revision. Reject mismatches.",
+      "blocker": "WALE 49edcdc3. AgentFlow build receipt schema includes a base commit, which cannot identify the agent responsible for a resulting commit. Need a trusted WALE-native verifier result bound to the repository and full commit. Show unavailable until then."
     },
     {
       "id": "CAS-07",
       "title": "Release readiness",
-      "status": "open",
+      "status": "blocked",
       "depends_on": [
         "CAS-04"
       ],
-      "acceptance": "Show scoped WALE checks and outstanding gates. Never infer approval."
+      "acceptance": "Show scoped WALE checks and outstanding gates. Never infer approval.",
+      "blocker": "WALE 49edcdc3. Verification rules declare commands, not executed results. A release reference schema alone cannot establish a verified run. Need a trusted WALE-native verifier result bound to the repository and full commit. Show unavailable until then."
     },
     {
       "id": "CAS-08",
@@ -178,11 +180,13 @@
     {
       "id": "CAS-18",
       "title": "Navigate from a commit to WALE evidence",
-      "status": "open",
+      "status": "blocked",
       "depends_on": [
         "CAS-04"
       ],
-      "acceptance": "Open matching tasks, agent records and checks using repository identity and full revision. Explain absent or stale matches. Never imply approval."
+      "acceptance": "Open matching tasks, agent records and checks using repository identity and full revision. Explain absent or stale matches. Never imply approval.",
+      "evidence": "Chrome opened committed tasks only at the exact HEAD and rejected a shared 39-character prefix. Unverified actor and check fields stayed unavailable.",
+      "blocker": "Task snapshots work at HEAD. Agent and check links require the verified sources in CAS-06 and CAS-07."
     }
   ],
   "last_pause": {

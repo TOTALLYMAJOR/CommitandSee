@@ -833,6 +833,17 @@ function selectCommit(index){
   list.children[index].setAttribute('aria-pressed','true');
   detail.textContent=[row.subject,row.author,new Date(row.time*1000).toLocaleString(),row.oid,...row.refs,graphChanges(row),
     'Parents '+(row.parents.join(' · ')||'none recorded')].join('  ·  ');
+  const panel=$('graph-tasks');
+  if(!panel.hidden&&row.oid===panel.dataset.head){
+    const jump=el('button','','Inspect task snapshot at this revision');
+    jump.type='button';
+    jump.onclick=()=>{panel.open=true;panel.querySelector('summary').focus();};
+    detail.append(' ',jump);
+  }else{
+    detail.append(el('p','',panel.hidden?'No committed task snapshot available.':'Task snapshot belongs to a different revision.'));
+  }
+  detail.append(el('p','','Agent activity unavailable · Release checks unavailable · No verified WALE records for this repository and full commit.'));
+
 }
 function findCommit(next){
   const q=$('graph-search').value.trim().toLowerCase(),n=graphRows.length;
@@ -886,6 +897,7 @@ function drawHistory(result){
   const list=$('graph-list'),canvas=$('graph-lines'),colors=['#25d5cd','#92adff','#be96ff','#ff88c8','#ffd073','#76dfa2'];
   const lanes=[],steps=[];let width=1,serial=0;
   graphRows=result.rows;
+  $('graph-tasks').dataset.head=result.head||'';
   for(const [i,r] of graphRows.entries()){
     let col=lanes.findIndex(l=>l?.id===r.oid);
     const insert=(id,color)=>{let j=lanes.indexOf(null);if(j<0)j=lanes.length;lanes[j]={id,color:color||colors[serial++%colors.length]};return j;};
