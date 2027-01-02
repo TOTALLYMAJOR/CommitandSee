@@ -36,6 +36,13 @@ async function fixture(t,options={}){
     const url=new URL(route.request().url());assert.equal(url.origin,origin,'no external services');
     if(url.pathname==='/')return route.fulfill({contentType:'text/html',body:html});
     if(url.pathname==='/api/snapshot')return route.fulfill({json:data});
+    if(url.pathname==='/api/history-graph'){
+      const request=route.request(),body=request.postDataJSON();
+      assert.equal(request.method(),'POST');
+      assert.deepEqual(Object.keys(body),['repository']);
+      assert.ok(data.repositories.some(r=>r.id===body.repository),'history uses a registered fixture');
+      return route.fulfill({json:{head:'',rows:[],limited:false,shallow:false,evidence:null}});
+    }
     if(url.pathname==='/api/local-insights/options'||url.pathname==='/api/local-insights'){
       const body=route.request().postDataJSON();calls.push({endpoint:url.pathname,body});
       if(url.pathname.endsWith('/options'))return options.options?options.options(route,body):route.fulfill({json:choices});

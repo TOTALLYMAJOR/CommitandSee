@@ -109,9 +109,9 @@
     },
     {
       "id": "CAS-12",
-      "evidence": "2027-01-01 local validation: initial 219-test run had 8 failures and 7 errors. Windows fixture directory aliases corrected. Full rediscovery rerun: 210 passed, 9 skipped, no failures or errors. Cold and cached refresh regression passed separately. Browser rerun: 62 passed and 2 optional axe skips. Package and release acceptance outstanding.",
+      "evidence": "Windows ZIP source 550a91f131ac built with pinned dependencies. Hash, extraction and executable loopback checks passed. Chrome initially 72/75 due to missing automatic history endpoint in the fixture. Added POST and repository assertions, then 75/75 including axe passed. Initial Python discovery had WinError 10053 while checking a rejected Host. Focused API and intelligence rerun passed all 13. No CI or publication claim.",
       "title": "Delivery qualification",
-      "status": "open",
+      "status": "blocked",
       "depends_on": [
         "CAS-03",
         "CAS-05",
@@ -128,7 +128,8 @@
         "CAS-17",
         "CAS-18"
       ],
-      "acceptance": "Verify Python, browser, package, real WALE evidence and owner visual acceptance. Reconcile pre-existing changes, regenerate demo and shipping checksums, rerun complete suites, validate Windows distribution, record visual acceptance, then request separate publication authority."
+      "acceptance": "Verify Python, browser, package, real WALE evidence and owner visual acceptance. Reconcile pre-existing changes, regenerate demo and shipping checksums, rerun complete suites, validate Windows distribution, record visual acceptance, then request separate publication authority.",
+      "blocker": "Await verified native WALE activity and release records (CAS-06, CAS-07, CAS-18), owner visual acceptance and final qualification review. No publication authority."
     },
     {
       "id": "CAS-13",
