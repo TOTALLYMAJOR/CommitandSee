@@ -68,11 +68,12 @@
     {
       "id": "CAS-08",
       "title": "Cross-repository visibility",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-04"
       ],
-      "acceptance": "Compare concurrent work across registered projects with independent coverage."
+      "acceptance": "Compare concurrent work across registered projects with independent coverage.",
+      "evidence": "Chrome distinguished observed changes from a pending independent checkout. Native keyboard gate rejected 697c5dc3 because the summary intercepted Tab. Moved disclosures after the graph to preserve row navigation."
     },
     {
       "id": "CAS-09",

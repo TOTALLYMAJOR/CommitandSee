@@ -17,7 +17,7 @@ async function view(t,result,options={}){
   Object.assign(data,{live:true,demo:false,collection_running:false});
   data.repositories=data.repositories.slice(0,options.count||1);
   data.repositories.forEach((r,i)=>Object.assign(r,{id:'local-'+i,status:'ok',source_kind:'local'}));
-  options.prepare?.(data.repositories[0]);
+  options.prepare?.(data.repositories[0],data.repositories);
   const html=fs.readFileSync('dashboard.html','utf8').replace('__GIT_DASHBOARD_DATA__',JSON.stringify(data).replaceAll('<','\\u003c'));
   await page.route('**/*',route=>{
     const path=new URL(route.request().url()).pathname;
@@ -102,4 +102,16 @@ test('working changes retain zero and unknown counts separately',async t=>{
   })});
   await page.locator('.graph-row').waitFor();
   assert.match(await page.innerText('#graph-status'),/0 staged.*2 unstaged.*unknown untracked.*observed Nov/i);
+});
+
+test('independent coverage for concurrent local work',async t=>{
+  const page=await view(t,{head,rows:[row]},{count:2,prepare:(a,all)=>{
+    Object.assign(a,{worktrees:[{dirty:true,status:'ok',path:a.path}],source_status:{worktrees:'ok'}});
+    Object.assign(all[1],{status:'partial',worktrees:[],source_status:{worktrees:'pending'}});
+  }});
+  await page.press('#graph-projects summary','Enter');
+  const text=await page.innerText('#graph-projects');
+  assert.match(text,/1 changed of 1 observed/);
+  assert.match(text,/Work unknown.*worktrees pending/);
+  assert.doesNotMatch(text,/0 changed/);
 });
