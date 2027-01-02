@@ -39,11 +39,12 @@
     {
       "id": "CAS-05",
       "title": "Inactive branches",
-      "status": "open",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
-      "acceptance": "Surface dates and possibly forgotten work without inferring abandonment."
+      "acceptance": "Surface dates and possibly forgotten work without inferring abandonment.",
+      "evidence": "Disposable Git fixture verified local tip dates, excluding tags and cached remotes, with unchanged files. Chrome at 390 CSS pixels verified keyboard selection, unknown date and outside-history labels. No abandonment inference."
     },
     {
       "id": "CAS-06",

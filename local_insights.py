@@ -348,11 +348,15 @@ def history_graph(path, common_dir, *, cancel_check=None):
 
     head = current()
     refs = {}
-    listing = scan.run('for-each-ref', '--format=%(objectname) %(*objectname) %(refname)',
+    branches = []
+    listing = scan.run('for-each-ref', '--format=%(objectname) %(*objectname) %(committerdate:unix) %(refname)',
                        'refs/heads', 'refs/remotes', 'refs/tags')
     for line in listing.decode('utf8', 'replace').split('\n'):
         if line:
-            oid, peeled, ref = line.split(' ', 2)
+            oid, peeled, date, ref = line.split(' ', 3)
+            if ref.startswith('refs/heads/'):
+                branches.append(dict(name=ref[11:], oid=_sha(oid),
+                                     time=int(date) if date.isdigit() and len(date) <= 11 else None))
             refs.setdefault(peeled or oid, []).append(ref[5:])
     rows = []
     if head or refs:
@@ -379,7 +383,9 @@ def history_graph(path, common_dir, *, cancel_check=None):
             scan.check()
     if head != current():
         raise InsightError('stale_scan', 'HEAD changed. Reload history.', 409)
-    return dict(head=head, rows=rows[:200], limited=len(rows)>200, evidence=evidence,
+    branches.sort(key=lambda b: (b['time'] is None, b['time'], b['name']))
+    return dict(branches=branches[:MAX_REFS], branches_limited=len(branches) > MAX_REFS,
+                head=head, rows=rows[:200], limited=len(rows)>200, evidence=evidence,
                 shallow=scan.run('rev-parse', '--is-shallow-repository').strip() == b'true')
 
 

@@ -59,7 +59,8 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
 #history-graph button{cursor:pointer}
 #history-graph button:hover,#history-graph button:focus-visible{border-color:#32d5cc}
 #history-graph :focus-visible{outline:2px solid #65e3dd;outline-offset:-2px}
-#graph-status,#graph-detail{padding:10px 16px;color:#c6cfd6;font-size:13px;overflow-wrap:anywhere}
+#graph-branches summary{cursor:pointer;color:#65e3dd}#graph-branches{max-height:13rem;overflow:auto}#graph-branches button{display:block;margin-top:5px;text-align:left;overflow-wrap:anywhere}
+#graph-branches,#graph-status,#graph-detail{padding:10px 16px;color:#c6cfd6;font-size:13px;overflow-wrap:anywhere}
 #graph-detail{background:#232629;border-top:1px solid #42484e}
 #graph-scroll{overflow:auto;max-height:520px;position:relative;overscroll-behavior:contain}
 #graph-lines{position:absolute;top:0;left:0;pointer-events:none}
@@ -133,6 +134,7 @@ dialog{width:min(460px,calc(100% - 32px));background:#0b0f1a;color:#fff;border:1
       <button type="button" id="graph-next" disabled>Next match</button>
     </div>
     <div id="graph-status" role="status"></div>
+    <details id="graph-branches" hidden></details>
     <div id="graph-scroll"><canvas id="graph-lines" aria-hidden="true"></canvas><div id="graph-list"></div></div>
     <div id="graph-detail" hidden aria-live="polite"></div>
   </section>
@@ -764,6 +766,7 @@ let graphRequest,graphIdentity='',graphRows=[],graphIndex=-1;
 function graphRepo(){return insightRepos().find(r=>r.id===$('graph-repo').value);}
 function clearGraph(){
   graphRequest?.abort();graphRequest=null;graphRows=[];graphIndex=-1;
+  $('graph-branches').hidden=true;$('graph-branches').open=false;$('graph-branches').replaceChildren();
   $('graph-list').replaceChildren();$('graph-lines').width=0;$('graph-lines').style.width='0';
   $('graph-detail').hidden=true;$('graph-detail').textContent='';
   $('graph-search').value='';$('graph-search').disabled=$('graph-next').disabled=true;
@@ -809,6 +812,23 @@ function findCommit(next){
     }
   }
   selectCommit(-1);
+}
+function showBranches(result){
+  const panel=$('graph-branches'),tips=asArray(result.branches);
+  if(!tips.length)return;
+  panel.hidden=false;
+  panel.append(el('summary','','Local branches · oldest tips first'+(result.branches_limited?' · limited to 48':'')),
+    el('p','','Tip commit dates only. Local changes and work elsewhere may be newer.'));
+  for(const tip of tips){
+    const i=graphRows.findIndex(r=>r.oid===tip.oid);
+    const date=Number.isFinite(tip.time)?new Date(tip.time*1000).toISOString().slice(0,10):'Date unknown';
+    const item=el(i<0?'p':'button','',date+' · '+tip.name+' · '+tip.oid.slice(0,7)+(i<0?' · outside loaded history':''));
+    if(i>=0){
+      item.type='button';
+      item.onclick=()=>{selectCommit(i);$('graph-list').children[i].focus();};
+    }
+    panel.append(item);
+  }
 }
 function drawHistory(result){
   const list=$('graph-list'),canvas=$('graph-lines'),colors=['#25d5cd','#92adff','#be96ff','#ff88c8','#ffd073','#76dfa2'];
@@ -872,9 +892,9 @@ $('graph-load').onclick=async()=>{
     if(ctl!==graphRequest)return;
     const observation=el('span','',graphObservation(graphRepo()));observation.id='graph-observation';
     const e=result.evidence;
-    status.replaceChildren(observation,' / ',[result.rows.length+' commits'+(result.limited?' · limited to 200':'')+(result.shallow?' · shallow':''),
+    status.replaceChildren(observation,' / ',[result.rows.length+(result.rows.length===1?' commit':' commits')+(result.limited?' · limited to 200':'')+(result.shallow?' · shallow':''),
       'Cached refs',e?e.source+' @ '+result.head.slice(0,7)+' · '+e.active+' active · '+e.blocked+' blocked · '+e.total+' total':'Task evidence unavailable'].join('   /   '));
-    drawHistory(result);$('graph-search').disabled=$('graph-next').disabled=!graphRows.length;
+    drawHistory(result);showBranches(result);$('graph-search').disabled=$('graph-next').disabled=!graphRows.length;
     $('graph-load').textContent='Refresh history';
   }catch(err){if(ctl===graphRequest){clearGraph();status.textContent=err.message;}}
 };
