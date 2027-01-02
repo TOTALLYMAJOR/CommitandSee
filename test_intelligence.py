@@ -43,6 +43,11 @@ class IntelligenceTests(unittest.TestCase):
                          dependencies=['CAS-2'], source='backlog.json', evidence=True)])
         self.assertNotIn('Private', json.dumps(graph))
         self.assertNotIn('sensitive text', json.dumps(graph))
+        task['dependencies'] = task.pop('depends_on')
+        self.write('backlog.json', json.dumps({'tasks': [task]}))
+        self.commit('native dependencies')
+        self.assertEqual(self.graph()['tasks'][0]['dependencies'], ['CAS-2'])
+        self.write('backlog.json', 'malformed')
         self.commit('malformed')
         self.assertIsNone(self.graph()['tasks'])
 

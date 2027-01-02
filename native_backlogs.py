@@ -90,7 +90,8 @@ def discover(git, head, *, progress=False):
                                       state=STATES.get(status.lower(), "unknown"),
                                       activity=task.get("last_activity_at"))
             if progress:
-                deps = task.get('depends_on', task.get('dependsOn'))
+                keys = [k for k in ('dependencies', 'depends_on', 'dependsOn') if k in task]
+                deps = task[keys[0]] if len(keys) == 1 else None
                 valid = (isinstance(deps, list) and len(deps) <= 32 and
                          all(type(d) in (str, int) and 0 < len(str(d)) <= 160 for d in deps))
                 tasks[str(native)].update(dependencies=list(map(str, deps)) if valid else None,

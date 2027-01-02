@@ -30,9 +30,9 @@
     },
     {
       "id": "CAS-04",
-      "evidence": "WALE checkout 8648834dc6, live local endpoint in a temporary dashboard session. 47 tasks, 3 active, 0 blocked. Keyboard selection verified. No agent or release authority inferred.",
+      "evidence": "WALE 49edcdc3b9d9a2cfcf0ad973600615b852bb9c64 returned 200 commits and 47 tasks, 3 active, 0 blocked. Before native key support all 47 dependency lists were unknown. Afterward 47 were readable and the AgentFlow receipt task matched both native dependencies. No approval or attribution inferred.",
       "title": "WALE Platform task evidence",
-      "status": "paused",
+      "status": "completed",
       "depends_on": [
         "CAS-01"
       ],
